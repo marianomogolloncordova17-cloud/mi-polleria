@@ -29,7 +29,7 @@ var LOCAL = {
       titulo: "Promo Relámpago",
       detalle: "1/8 Pollo + Vaso de Chicha helada",
       precio: 12, // Precio de oferta
-      precioAntes: 16, // Lo que costaría por separado
+      precioAntes: 14, // Lo que costaría por separado
       itemId: "promo-relampago", 
       horaFin: 23
     },
