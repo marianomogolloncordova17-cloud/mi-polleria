@@ -8,7 +8,7 @@
 // ===================================================
 
 var LOCAL = {
-  id: "demo", // Lo dejo en "demo" para que puedas probarlo en index.html?local=demo
+  id: "demo",
   nombre: "Pollería Las Brasas",
   logoUrl: "fotos/logo.webp",
   colores: {
@@ -16,7 +16,7 @@ var LOCAL = {
     fondo: "#FFF8F0",
     texto: "#222222"
   },
-  whatsappCaja: "51972328216", // Número de tu tía configurado correctamente
+  whatsappCaja: "51972328216",
   whatsappCocina: "",
   marketing: {
     kicker: "Carta digital · Pide desde tu mesa",
@@ -24,17 +24,16 @@ var LOCAL = {
     subeslogan: "Brasa de leña, receta de la casa. Arma tu pedido abajo y envíalo por WhatsApp. Tu pedido estará listo en minutos.",
     chips: ["⭐ 4.9 (500 reseñas)", "🔥 Brasa de leña", "🐓 Marinado 12 h"],
 
-    // Promo corregida: apunta al 1/8 de pollo
+    // CAMBIO ESTRATÉGICO: Apuntamos la promo al combo cerrado, no al producto normal
     promoDia: {
       titulo: "Promo Relámpago",
       detalle: "1/8 Pollo + Vaso de Chicha helada",
-      precio: 12,
-      precioAntes: 16,
-      itemId: "pollo8vo",
+      precio: 12, // Precio de oferta
+      precioAntes: 16, // Lo que costaría por separado
+      itemId: "promo-relampago", 
       horaFin: 23
     },
 
-    // Barra de recompensa para empujar el ticket promedio
     recompensa: {
       meta: 45,
       premio: "Vaso de Chicha Morada o Maracuyá helado"
@@ -64,16 +63,18 @@ var LOCAL = {
   menu: [
     { categoria: "Listo en minutos", items: [
       { id: "combo-tumbes", nombre: "Combo Tumbes (1/4 Pollo)", precio: 21, destacado: "AHORRA S/ 2", fotoUrl: "fotos/combo-exp4.webp", opciones: [], incluye: ["1/4 Pollo a la brasa", "Gaseosa Inka Kola 1L"] },
-      { id: "pollo8vo", nombre: "1/8 Pollo a la brasa", precio: 12, destacado: "LIGERO Y RENDIDOR", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["Papas crujientes a la brasa", "Ensalada", "Vaso de chicha helada"] }
+      
+      // EL PRODUCTO NORMAL: Sin chicha. Si la quieren, la piden aparte (S/ 12 base).
+      { id: "pollo8vo", nombre: "1/8 Pollo a la brasa", precio: 12, destacado: "LIGERO Y RENDIDOR", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["Papas crujientes a la brasa", "Ensalada"] },
+      
+      // LA PROMO (FOMO): El combo cerrado con chicha, al mismo precio para que parezca una ganga.
+      { id: "promo-relampago", nombre: "Promo Relámpago (1/8 + Chicha)", precio: 12, destacado: "OFERTA DEL DÍA", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["1/8 Pollo a la brasa", "Papas crujientes", "Ensalada", "Vaso de Chicha helada"] }
     ] },
 
     { categoria: "Pollos a la brasa", items: [
       { id: "banquete-patron", nombre: "Banquete del Patrón", precio: 140, destacado: "PARA GRUPOS", fotoUrl: "fotos/banquete.webp", opciones: [ { tipo: "Bebidas", requerido: true, choices: [ { nombre: "2 Inca Kola 2L heladas" }, { nombre: "2 Jarras de chicha" }, { nombre: "1 Inca Kola 2L + 1 Jarra" } ] } ], incluye: ["2 Pollos enteros", "Porción de papas doradas", "Ensalada XL"] },
-
       { id: "pollo8", nombre: "1/2 Pollo a la brasa", precio: 32, fotoUrl: "fotos/medio-pollo.webp", opciones: [ { tipo: "Bebida", requerido: true, choices: [ { nombre: "Sin bebida", precio: 32 }, { nombre: "Jarra de chicha helada", precio: 42 }, { nombre: "Jarra de maracuyá helado", precio: 42 }, { nombre: "Gaseosa 1L helada", precio: 39 } ] }, { tipo: "Extra", requerido: true, choices: [ { nombre: "Sin extra", precio: 0 }, { nombre: "Porción extra de papas", precio: 6 } ] } ], incluye: ["Papas crujientes a la brasa", "Ensalada"] },
-
       { id: "pollo4", nombre: "1/4 Pollo a la brasa", precio: 16, fotoUrl: "fotos/cuarto-pollo.webp", opciones: [ { tipo: "Bebida", requerido: true, choices: [ { nombre: "Sin bebida", precio: 16 }, { nombre: "Vaso de chicha helada", precio: 20 }, { nombre: "Vaso de maracuyá helado", precio: 20 }, { nombre: "Gaseosa 1L helada", precio: 23 } ] } ], incluye: ["Papas crujientes a la brasa", "Ensalada"] },
-
       { id: "pollo-ent", nombre: "Pollo Entero", precio: 58, destacado: "EL MÁS PEDIDO", fotoUrl: "fotos/pollo-entero.webp", opciones: [ { tipo: "Bebida", requerido: true, choices: [ { nombre: "Sin bebida", precio: 58 }, { nombre: "Gaseosa 1.5L helada", precio: 68 }, { nombre: "Jarra de chicha helada", precio: 68 } ] } ], incluye: ["Papas crujientes a la brasa", "Ensalada"] }
     ] },
 
