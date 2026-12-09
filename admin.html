@@ -29,17 +29,40 @@
 
   /* Tabs superiores */
   .tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+    display: flex; gap: 6px; margin-bottom: 14px;
     background: #F4E7DA; padding: 5px; border-radius: 14px;
   }
   .tab-btn {
-    min-height: 44px; border: none; border-radius: 10px; background: transparent;
-    color: #5C473C; font-size: 14px; font-weight: 800; cursor: pointer;
+    flex: 1; min-height: 44px; padding: 4px 8px; border: none; border-radius: 10px; background: transparent;
+    color: #5C473C; font-size: 13.5px; font-weight: 800; cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
   }
   .tab-btn.activa {
     background: #FFF; color: #C8102E; box-shadow: 0 2px 8px rgba(120,40,20,0.12);
   }
+
+  /* Super-Admin SaaS */
+  .saas-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .saas-form-grid .full { grid-column: 1 / -1; }
+  .saas-color-row { display: flex; align-items: center; gap: 8px; }
+  .saas-color-row input[type="color"] { width: 48px; height: 44px; padding: 2px; border: 1.5px solid #E2CEBE; border-radius: 10px; background: #FFF; cursor: pointer; }
+  .saas-card {
+    background: #FFF; border: 1.5px solid #F0E0D0; border-radius: 14px; padding: 14px; margin-bottom: 10px;
+  }
+  .saas-card.pausado { opacity: 0.72; background: #FAF6F4; }
+  .saas-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .saas-dot { width: 16px; height: 16px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,0.15); }
+  .saas-nombre { font-weight: 800; font-size: 15.5px; flex: 1; min-width: 0; }
+  .saas-slug { font-size: 12px; color: #6E5A50; font-weight: 700; }
+  .saas-acciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .btn-saas {
+    min-height: 40px; padding: 6px 11px; border-radius: 10px; font-size: 13px; font-weight: 800;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    border: 1.5px solid #D8C4B4; background: #FFF; color: #333;
+  }
+  .btn-saas.pausar { border-color: #F3B3B3; background: #FDECEC; color: #B00020; }
+  .btn-saas.activar { border-color: #7BD39A; background: #E4F8EA; color: #0B7A3B; }
+  .btn-saas.primario { border-color: #C8102E; background: #C8102E; color: #FFF; }
 
   /* Login PIN */
   .login-box { max-width: 380px; margin: 40px auto; text-align: center; }
@@ -190,7 +213,7 @@
 </head>
 <body>
   <header>
-    <h1>⚙️ Admin · Pollería Las Brasas</h1>
+    <h1 id="header-titulo">⚙️ Admin · demo</h1>
     <button type="button" id="btn-salir" class="btn-salir" hidden>Cerrar sesión</button>
   </header>
 
@@ -209,6 +232,7 @@
       <nav class="tabs" role="tablist">
         <button type="button" id="tab-btn-menu" class="tab-btn activa" role="tab" aria-selected="true">📋 Menú y WhatsApp</button>
         <button type="button" id="tab-btn-caja" class="tab-btn" role="tab" aria-selected="false">📊 Caja del Día</button>
+        <button type="button" id="tab-btn-saas" class="tab-btn" role="tab" aria-selected="false" hidden>🏢 Super-Admin</button>
       </nav>
 
       <!-- PESTAÑA 1: MENÚ Y WHATSAPP -->
@@ -304,6 +328,44 @@
 
         <div id="caja-lista"></div>
       </div>
+
+      <!-- PESTAÑA 3: SUPER-ADMIN SAAS (solo role === "superadmin") -->
+      <div id="panel-saas" hidden>
+        <div class="card">
+          <h2>➕ Crear Nuevo Restaurante</h2>
+          <div class="saas-form-grid">
+            <div class="campo">
+              <label for="saas-slug">Slug URL (?local=)</label>
+              <input type="text" id="saas-slug" placeholder="polleria-norte" maxlength="32">
+            </div>
+            <div class="campo">
+              <label for="saas-nombre">Nombre del local</label>
+              <input type="text" id="saas-nombre" placeholder="Pollería El Norte">
+            </div>
+            <div class="campo">
+              <label for="saas-wa">WhatsApp (sin +)</label>
+              <input type="tel" id="saas-wa" inputmode="numeric" placeholder="51929280327">
+            </div>
+            <div class="campo">
+              <label for="saas-pin">PIN del dueño</label>
+              <input type="text" id="saas-pin" inputmode="numeric" placeholder="Ej. 4589">
+            </div>
+            <div class="campo full">
+              <label for="saas-color">Color primario</label>
+              <div class="saas-color-row">
+                <input type="color" id="saas-color" value="#e63946">
+                <input type="text" id="saas-color-hex" value="#e63946" maxlength="7">
+              </div>
+            </div>
+          </div>
+          <button type="button" id="btn-saas-crear" class="btn-primario">➕ Crear Restaurante</button>
+        </div>
+
+        <div class="card">
+          <h2>🏢 Restaurantes Registrados</h2>
+          <div id="saas-lista"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -329,13 +391,19 @@
     { val: 0, label: "Dom" }
   ];
 
-  var LOCAL_ID = new URLSearchParams(window.location.search).get("local") || "demo";
+  var LOCAL_ID = (new URLSearchParams(window.location.search).get("local") || "demo").trim().toLowerCase() || "demo";
   var adminPin = "";
+  var userRole = "owner";
   var catalogo = null;
   var pedidosCaja = [];
+  var localesSaas = [];
   var tabActual = "menu";
 
   function $(id) { return document.getElementById(id); }
+
+  if ($("header-titulo")) {
+    $("header-titulo").textContent = "⚙️ Admin · " + LOCAL_ID;
+  }
 
   function hoyLima() {
     var d = new Date(Date.now() - 5 * 60 * 60 * 1000);
@@ -353,30 +421,46 @@
   }
 
   function cambiarTab(nombre) {
+    if (nombre === "saas" && userRole !== "superadmin") {
+      nombre = "menu";
+    }
     tabActual = nombre;
     var esMenu = (nombre === "menu");
+    var esCaja = (nombre === "caja");
+    var esSaas = (nombre === "saas");
+
     $("panel-menu").hidden = !esMenu;
-    $("panel-caja").hidden = esMenu;
+    $("panel-caja").hidden = !esCaja;
+    $("panel-saas").hidden = !esSaas;
     $("barra-guardar").hidden = !esMenu;
 
     $("tab-btn-menu").className = "tab-btn" + (esMenu ? " activa" : "");
-    $("tab-btn-caja").className = "tab-btn" + (!esMenu ? " activa" : "");
+    $("tab-btn-caja").className = "tab-btn" + (esCaja ? " activa" : "");
+    $("tab-btn-saas").className = "tab-btn" + (esSaas ? " activa" : "");
     $("tab-btn-menu").setAttribute("aria-selected", String(esMenu));
-    $("tab-btn-caja").setAttribute("aria-selected", String(!esMenu));
+    $("tab-btn-caja").setAttribute("aria-selected", String(esCaja));
+    $("tab-btn-saas").setAttribute("aria-selected", String(esSaas));
 
-    if (!esMenu) {
+    if (esCaja) {
       cargarPedidosCaja();
+    } else if (esSaas) {
+      cargarLocalesSaas();
     }
   }
 
   function cargarCatalogo() {
-    return fetch("/api/catalogo?local=" + encodeURIComponent(LOCAL_ID) + "&fresh=1")
+    return fetch("/api/admin/catalogo?local=" + encodeURIComponent(LOCAL_ID), {
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
       .then(function (r) {
-        if (!r.ok) throw new Error("No se pudo cargar el catálogo (" + r.status + ")");
-        return r.json();
+        return r.json().then(function (d) {
+          if (!r.ok) throw new Error((d && d.error) || ("Error (" + r.status + ")"));
+          return d;
+        });
       })
       .then(function (data) {
         catalogo = data.catalogo;
+        userRole = data.role || "owner";
       });
   }
 
@@ -386,7 +470,7 @@
       $("caja-fecha").value = fecha;
     }
 
-    return fetch("/api/admin/pedidos?fecha=" + encodeURIComponent(fecha), {
+    return fetch("/api/admin/pedidos?local=" + encodeURIComponent(LOCAL_ID) + "&fecha=" + encodeURIComponent(fecha), {
       headers: { "Authorization": "Bearer " + adminPin }
     })
       .then(function (r) {
@@ -538,9 +622,9 @@
 
   function actualizarPedido(id, cambios) {
     var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
-    var body = Object.assign({ fecha: fecha, id: id }, cambios);
+    var body = Object.assign({ local: LOCAL_ID, fecha: fecha, id: id }, cambios);
 
-    fetch("/api/admin/pedidos", {
+    fetch("/api/admin/pedidos?local=" + encodeURIComponent(LOCAL_ID), {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -766,11 +850,170 @@
       $("caja-fecha").value = hoyLima();
     }
 
+    if ($("header-titulo")) {
+      $("header-titulo").textContent = "⚙️ Admin · " + (catalogo.nombre || LOCAL_ID) + " (" + LOCAL_ID + ")";
+    }
+
+    $("tab-btn-saas").hidden = (userRole !== "superadmin");
     $("vista-login").hidden = true;
     $("vista-panel").hidden = false;
     $("btn-salir").hidden = false;
     cambiarTab(tabActual);
   }
+
+  // ---------- Super-Admin SaaS ----------
+  function cargarLocalesSaas() {
+    if (userRole !== "superadmin") return;
+    fetch("/api/admin/saas", {
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.ok && Array.isArray(data.locales)) {
+          localesSaas = data.locales;
+          renderSaasLista();
+        }
+      })
+      .catch(function () {
+        mostrarToast("Error cargando locales SaaS", true);
+      });
+  }
+
+  function renderSaasLista() {
+    var cont = $("saas-lista");
+    cont.innerHTML = "";
+    localesSaas.forEach(function (loc) {
+      var card = document.createElement("div");
+      card.className = "saas-card" + (loc.activo === false ? " pausado" : "");
+
+      var head = document.createElement("div");
+      head.className = "saas-head";
+
+      var dot = document.createElement("span");
+      dot.className = "saas-dot";
+      dot.style.background = loc.colorPrimario || "#C8102E";
+
+      var info = document.createElement("div");
+      info.className = "saas-nombre";
+      info.textContent = loc.nombre;
+      var slug = document.createElement("div");
+      slug.className = "saas-slug";
+      slug.textContent = "?local=" + loc.local + " · " + (loc.activo === false ? "Pausado" : "Activo") + (loc.hasPin ? " · PIN ✓" : " · Sin PIN dueño");
+      info.appendChild(slug);
+
+      head.appendChild(dot);
+      head.appendChild(info);
+      card.appendChild(head);
+
+      var acc = document.createElement("div");
+      acc.className = "saas-acciones";
+
+      var btnEstado = document.createElement("button");
+      btnEstado.type = "button";
+      btnEstado.className = "btn-saas " + (loc.activo === false ? "activar" : "pausar");
+      btnEstado.textContent = loc.activo === false ? "▶️ Activar" : "⏸️ Pausar";
+      btnEstado.onclick = function () {
+        actualizarLocalSaas(loc.local, { activo: loc.activo === false });
+      };
+
+      var btnPin = document.createElement("button");
+      btnPin.type = "button";
+      btnPin.className = "btn-saas";
+      btnPin.textContent = "🔑 Editar PIN";
+      btnPin.onclick = function () {
+        var nuevo = window.prompt("Nuevo PIN de dueño para " + loc.nombre + " (vacío para quitar):", "");
+        if (nuevo === null) return;
+        actualizarLocalSaas(loc.local, { pin: nuevo.trim() });
+      };
+
+      var linkCarta = document.createElement("a");
+      linkCarta.className = "btn-saas";
+      linkCarta.href = "/?local=" + encodeURIComponent(loc.local) + "&mesa=1";
+      linkCarta.target = "_blank";
+      linkCarta.textContent = "📱 Abrir Carta";
+
+      var linkAdmin = document.createElement("a");
+      linkAdmin.className = "btn-saas primario";
+      linkAdmin.href = "/admin.html?local=" + encodeURIComponent(loc.local);
+      linkAdmin.textContent = "⚙️ Abrir Admin";
+
+      acc.appendChild(btnEstado);
+      acc.appendChild(btnPin);
+      acc.appendChild(linkCarta);
+      acc.appendChild(linkAdmin);
+      card.appendChild(acc);
+      cont.appendChild(card);
+    });
+  }
+
+  function actualizarLocalSaas(localSlug, cambios) {
+    fetch("/api/admin/saas", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminPin
+      },
+      body: JSON.stringify(Object.assign({ local: localSlug }, cambios))
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.data.ok) {
+          mostrarToast((res.data && res.data.error) || "Error actualizando local", true);
+          return;
+        }
+        mostrarToast("✓ Local actualizado");
+        cargarLocalesSaas();
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión", true);
+      });
+  }
+
+  $("tab-btn-saas").addEventListener("click", function () { cambiarTab("saas"); });
+
+  $("saas-color").addEventListener("input", function () {
+    $("saas-color-hex").value = $("saas-color").value;
+  });
+  $("saas-color-hex").addEventListener("input", function () {
+    if (/^#[0-9a-fA-F]{6}$/.test($("saas-color-hex").value)) {
+      $("saas-color").value = $("saas-color-hex").value;
+    }
+  });
+
+  $("btn-saas-crear").addEventListener("click", function () {
+    var payload = {
+      local: $("saas-slug").value.trim().toLowerCase(),
+      nombre: $("saas-nombre").value.trim(),
+      whatsappCaja: $("saas-wa").value.replace(/\D/g, ""),
+      pin: $("saas-pin").value.trim(),
+      colorPrimario: $("saas-color-hex").value.trim() || "#e63946"
+    };
+
+    fetch("/api/admin/saas", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminPin
+      },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.data.ok) {
+          mostrarToast((res.data && res.data.error) || "No se pudo crear el restaurante", true);
+          return;
+        }
+        $("saas-slug").value = "";
+        $("saas-nombre").value = "";
+        $("saas-wa").value = "";
+        $("saas-pin").value = "";
+        mostrarToast("✓ Restaurante creado");
+        cargarLocalesSaas();
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión", true);
+      });
+  });
 
   function entrarConPin(pin) {
     adminPin = pin.trim();
@@ -860,7 +1103,7 @@
       });
     }
 
-    fetch("/api/admin/catalogo", {
+    fetch("/api/admin/catalogo?local=" + encodeURIComponent(LOCAL_ID), {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

@@ -1,4 +1,4 @@
-import { getLimaDateYYYYMMDD, getLimaTimeHHMM, jsonResponse } from "./_utils.js";
+import { getLimaDateYYYYMMDD, getLimaTimeHHMM, jsonResponse, sanitizeLocalId } from "./_utils.js";
 
 const TTL_90_DIAS = 7776000;
 const METODOS_VALIDOS = ["Yape", "Plin", "Efectivo", "Tarjeta", "Por confirmar"];
@@ -38,6 +38,9 @@ export async function onRequestPost(context) {
   if (!payload || typeof payload !== "object") {
     return jsonResponse({ error: "Datos del pedido inválidos." }, 400);
   }
+
+  const url = new URL(request.url);
+  const localId = sanitizeLocalId(payload.local || url.searchParams.get("local"));
 
   const total = Number(payload.total);
   if (!Number.isFinite(total) || total <= 0) {
@@ -79,6 +82,7 @@ export async function onRequestPost(context) {
 
   const pedido = {
     id: generarIdCorto(),
+    local: localId,
     hora,
     mesa,
     detalle,
@@ -89,7 +93,7 @@ export async function onRequestPost(context) {
     estado: "pendiente"
   };
 
-  const kvKey = `pedidos:${fecha}`;
+  const kvKey = `pedidos:${localId}:${fecha}`;
   const existentes = await env.CATALOGO_KV.get(kvKey, "json");
   const lista = Array.isArray(existentes) ? existentes : [];
   lista.push(pedido);
@@ -98,7 +102,7 @@ export async function onRequestPost(context) {
     expirationTtl: TTL_90_DIAS
   });
 
-  return jsonResponse({ ok: true, fecha, pedido }, 201, {
+  return jsonResponse({ ok: true, local: localId, fecha, pedido }, 201, {
     "Cache-Control": "no-store"
   });
 }

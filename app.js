@@ -250,6 +250,12 @@
         return resp.json();
       })
       .then(function (data) {
+        if (data && data.activo === false) {
+          $("local-nombre").textContent = data.nombre || localId;
+          document.title = (data.nombre || localId) + " — Carta pausada";
+          mostrarAviso(data.mensaje || "Esta carta digital está temporalmente pausada.", "⏸️");
+          return;
+        }
         if (!data || !data.catalogo || !Array.isArray(data.catalogo.menu) || data.catalogo.menu.length === 0) {
           throw new Error("Catálogo API inválido");
         }
@@ -261,6 +267,14 @@
           }
         }
         LOCAL = data.catalogo;
+        if (data.colorPrimario) {
+          if (!LOCAL.colores) LOCAL.colores = {};
+          LOCAL.colores.primario = data.colorPrimario;
+          document.documentElement.style.setProperty("--color-primario", data.colorPrimario);
+        }
+        if (typeof data.logo === "string" && data.logo !== "") {
+          LOCAL.logoUrl = data.logo;
+        }
         alCargarBien();
       })
       .catch(function () {
@@ -301,6 +315,9 @@
 
     // Nombre y logo del local en el encabezado.
     $("local-nombre").textContent = LOCAL.nombre || "";
+    if (LOCAL.nombre) {
+      document.title = LOCAL.nombre + " — Carta digital";
+    }
 
     if (LOCAL.logoUrl) {
       $("local-logo").src = LOCAL.logoUrl;
@@ -1295,6 +1312,7 @@
       }
 
       var payload = {
+        local: (LOCAL && LOCAL.id) ? LOCAL.id : (leerParametros().local || "demo"),
         mesa: mesaActual !== null ? ("MESA " + mesaActual) : "Sin mesa",
         items: carrito.map(function (l) {
           return {

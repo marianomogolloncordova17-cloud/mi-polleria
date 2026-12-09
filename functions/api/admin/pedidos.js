@@ -1,4 +1,4 @@
-import { getLimaDateYYYYMMDD, jsonResponse, verifyAdminRequest } from "../_utils.js";
+import { getLimaDateYYYYMMDD, jsonResponse, sanitizeLocalId, verifyAdminRequest } from "../_utils.js";
 
 const TTL_90_DIAS = 7776000;
 const ESTADOS_VALIDOS = ["pendiente", "confirmado", "anulado"];
@@ -8,30 +8,42 @@ function esFechaValida(fecha) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(fecha || ""));
 }
 
+async function leerPedidosLocal(env, localId, fecha) {
+  const key = `pedidos:${localId}:${fecha}`;
+  let guardados = await env.CATALOGO_KV.get(key, "json");
+  if (!Array.isArray(guardados) && localId === "demo") {
+    // Compatibilidad con pedidos previos sin prefijo de local
+    const legacy = await env.CATALOGO_KV.get(`pedidos:${fecha}`, "json");
+    if (Array.isArray(legacy)) {
+      return { key, pedidos: legacy };
+    }
+  }
+  return { key, pedidos: Array.isArray(guardados) ? guardados : [] };
+}
+
 export async function onRequestGet(context) {
   const { request, env } = context;
-  const authError = verifyAdminRequest(request, env);
-  if (authError) return authError;
-
   const url = new URL(request.url);
-  const fecha = (url.searchParams.get("fecha") || getLimaDateYYYYMMDD()).trim();
+  const localId = sanitizeLocalId(url.searchParams.get("local"));
 
+  const auth = await verifyAdminRequest(request, env, localId);
+  if (!auth.ok) return auth.errorResponse;
+
+  const fecha = (url.searchParams.get("fecha") || getLimaDateYYYYMMDD()).trim();
   if (!esFechaValida(fecha)) {
     return jsonResponse({ error: "Formato de fecha inválido (use YYYY-MM-DD)." }, 400);
   }
 
-  const guardados = await env.CATALOGO_KV.get(`pedidos:${fecha}`, "json");
-  const pedidos = Array.isArray(guardados) ? guardados : [];
+  const { pedidos } = await leerPedidosLocal(env, localId, fecha);
 
-  return jsonResponse({ fecha, pedidos }, 200, {
+  return jsonResponse({ ok: true, role: auth.role, localId, fecha, pedidos }, 200, {
     "Cache-Control": "no-store"
   });
 }
 
 export async function onRequestPatch(context) {
   const { request, env } = context;
-  const authError = verifyAdminRequest(request, env);
-  if (authError) return authError;
+  const url = new URL(request.url);
 
   let payload;
   try {
@@ -39,6 +51,11 @@ export async function onRequestPatch(context) {
   } catch (e) {
     return jsonResponse({ error: "Cuerpo JSON inválido." }, 400);
   }
+
+  const localId = sanitizeLocalId(url.searchParams.get("local") || (payload && payload.local));
+
+  const auth = await verifyAdminRequest(request, env, localId);
+  if (!auth.ok) return auth.errorResponse;
 
   const fecha = String((payload && payload.fecha) || getLimaDateYYYYMMDD()).trim();
   const id = String((payload && payload.id) || "").trim();
@@ -59,9 +76,7 @@ export async function onRequestPatch(context) {
     return jsonResponse({ error: "Método de pago inválido." }, 400);
   }
 
-  const kvKey = `pedidos:${fecha}`;
-  const guardados = await env.CATALOGO_KV.get(kvKey, "json");
-  const pedidos = Array.isArray(guardados) ? guardados : [];
+  const { key, pedidos } = await leerPedidosLocal(env, localId, fecha);
 
   const indice = pedidos.findIndex((p) => p && p.id === id);
   if (indice === -1) {
@@ -75,11 +90,11 @@ export async function onRequestPatch(context) {
     pedidos[indice].metodoPago = payload.metodoPago;
   }
 
-  await env.CATALOGO_KV.put(kvKey, JSON.stringify(pedidos), {
+  await env.CATALOGO_KV.put(key, JSON.stringify(pedidos), {
     expirationTtl: TTL_90_DIAS
   });
 
-  return jsonResponse({ ok: true, fecha, pedido: pedidos[indice] }, 200, {
+  return jsonResponse({ ok: true, localId, fecha, pedido: pedidos[indice] }, 200, {
     "Cache-Control": "no-store"
   });
 }
