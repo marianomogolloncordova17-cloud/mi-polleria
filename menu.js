@@ -24,13 +24,17 @@ var LOCAL = {
     subeslogan: "Brasa de leña, receta de la casa. Arma tu pedido abajo y envíalo por WhatsApp. Tu pedido estará listo en minutos.",
     chips: ["⭐ 4.9 (500 reseñas)", "🔥 Brasa de leña", "🐓 Marinado 12 h"],
 
-    // CAMBIO ESTRATÉGICO: Apuntamos la promo al combo cerrado, no al producto normal
+    // ÚNICA FUENTE DE VERDAD PARA LA PROMO RELÁMPAGO:
+    // Controla tanto el banner superior como el ítem en el menú.
+    // diasActivos: 0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb
     promoDia: {
+      activa: true,
+      diasActivos: [4, 5, 6, 0],
       titulo: "Promo Relámpago",
       detalle: "1/8 Pollo + Vaso de Chicha helada",
       precio: 12, // Precio de oferta
       precioAntes: 14, // Lo que costaría por separado
-      itemId: "promo-relampago", 
+      itemId: "promo-relampago",
       horaFin: 23
     },
 
@@ -62,13 +66,10 @@ var LOCAL = {
 
   menu: [
     { categoria: "Listo en minutos", items: [
+      // LA PROMO (FOMO): Se muestra/oculta automáticamente según promoDia (activa, diasActivos, horaFin)
+      { id: "promo-relampago", nombre: "Promo Relámpago (1/8 + Chicha)", precio: 12, destacado: "OFERTA DEL DÍA", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["1/8 Pollo a la brasa", "Papas crujientes", "Ensalada", "Vaso de Chicha helada"] },
       { id: "combo-tumbes", nombre: "Combo Tumbes (1/4 Pollo)", precio: 21, destacado: "AHORRA S/ 2", fotoUrl: "fotos/combo-exp4.webp", opciones: [], incluye: ["1/4 Pollo a la brasa", "Gaseosa Inka Kola 1L"] },
-      
-      // EL PRODUCTO NORMAL: Sin chicha. Si la quieren, la piden aparte (S/ 12 base).
-      { id: "pollo8vo", nombre: "1/8 Pollo a la brasa", precio: 12, destacado: "LIGERO Y RENDIDOR", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["Papas crujientes a la brasa", "Ensalada"] },
-      
-      // LA PROMO (FOMO): El combo cerrado con chicha, al mismo precio para que parezca una ganga.
-      { id: "promo-relampago", nombre: "Promo Relámpago (1/8 + Chicha)", precio: 12, destacado: "OFERTA DEL DÍA", fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["1/8 Pollo a la brasa", "Papas crujientes", "Ensalada", "Vaso de Chicha helada"] }
+      { id: "pollo8vo", nombre: "1/8 Pollo a la brasa", precio: 12, fotoUrl: "fotos/cuarto-pollo.webp", opciones: [], incluye: ["Papas crujientes a la brasa", "Ensalada"] }
     ] },
 
     { categoria: "Pollos a la brasa", items: [

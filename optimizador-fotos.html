@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimizador de Fotos Reales (600×600 WebP) — Pollería Las Brasas</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { background: #FFF8F0; color: #222; margin: 0; padding: 16px; line-height: 1.45; }
+  .contenedor { max-width: 560px; margin: 0 auto; background: #FFF; border: 1px solid #F0E0D0; border-radius: 18px; padding: 20px; box-shadow: 0 4px 16px rgba(120, 40, 20, 0.08); }
+  h1 { color: #C8102E; font-size: 21px; margin: 0 0 6px; }
+  .sub { color: #6E5A50; font-size: 14px; margin: 0 0 18px; }
+  label { display: block; font-weight: 800; font-size: 14px; margin: 14px 0 6px; }
+  select, input[type="file"], input[type="text"] {
+    width: 100%; min-height: 46px; padding: 10px 12px; font-size: 15px;
+    border: 1.5px solid #E2CEBE; border-radius: 10px; background: #FFF; color: #222;
+  }
+  .preview-wrap { margin-top: 18px; text-align: center; }
+  canvas {
+    width: 100%; max-width: 320px; aspect-ratio: 1 / 1;
+    border-radius: 14px; border: 2px dashed #E2CEBE; background: #FAF3EB;
+    display: block; margin: 0 auto;
+  }
+  .meta {
+    margin: 12px 0; padding: 10px 12px; border-radius: 10px;
+    background: #FFF8F0; border: 1px solid #F0E0D0; font-size: 13.5px; font-weight: 700;
+    color: #6E5A50;
+  }
+  .meta.ok { background: #E4F8EA; border-color: #9EE2B5; color: #0B7A3B; }
+  .meta.err { background: #FDECEC; border-color: #F5B5B5; color: #B00020; }
+  .btn-descargar {
+    width: 100%; min-height: 52px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #C8102E, #FF4500); color: #FFF;
+    font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px;
+    box-shadow: 0 6px 16px rgba(200, 16, 46, 0.28);
+  }
+  .btn-descargar:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .tip { margin-top: 14px; font-size: 12.5px; color: #6E5A50; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <h1>📸 Optimizador de Fotos Reales</h1>
+  <p class="sub">Convierte fotos del celular a <strong>600×600 px (.webp &lt; 80 KB)</strong> listas para subir a <code>fotos/</code>.</p>
+
+  <label for="select-producto">1. ¿A qué producto pertenece la foto?</label>
+  <select id="select-producto"></select>
+
+  <label for="input-archivo">2. Selecciona la foto de tu celular (JPG, PNG, HEIC)</label>
+  <input type="file" id="input-archivo" accept="image/*,.heic,.heif">
+
+  <div class="preview-wrap">
+    <canvas id="canvas" width="600" height="600"></canvas>
+    <div id="info-meta" class="meta">Esperando foto para recortar al centro (1:1 · 600×600 px)...</div>
+  </div>
+
+  <button type="button" id="btn-descargar" class="btn-descargar" disabled>Descargar .webp optimizado</button>
+  <p class="tip">Tip: Toma la foto de día junto a una ventana a 45° sin flash. Luego reemplaza el archivo descargado dentro de la carpeta <code>fotos/</code>.</p>
+</div>
+
+<script src="menu.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var selectEl = document.getElementById("select-producto");
+  var inputEl = document.getElementById("input-archivo");
+  var canvas = document.getElementById("canvas");
+  var ctx = canvas.getContext("2d");
+  var infoEl = document.getElementById("info-meta");
+  var btnDescargar = document.getElementById("btn-descargar");
+
+  var blobActual = null;
+
+  function poblarProductos() {
+    var mapa = Object.create(null);
+
+    if (window.LOCAL && Array.isArray(window.LOCAL.menu)) {
+      window.LOCAL.menu.forEach(function (cat) {
+        (cat.items || []).forEach(function (item) {
+          if (!item.fotoUrl) return;
+          var archivo = item.fotoUrl.split("/").pop();
+          if (!mapa[archivo]) {
+            mapa[archivo] = [];
+          }
+          mapa[archivo].push(item.nombre);
+        });
+      });
+    }
+
+    if (window.LOCAL && window.LOCAL.logoUrl) {
+      var logoNombre = window.LOCAL.logoUrl.split("/").pop();
+      if (!mapa[logoNombre]) {
+        mapa[logoNombre] = ["Logo del local"];
+      }
+    }
+
+    var claves = Object.keys(mapa);
+    if (claves.length === 0) {
+      claves = ["cuarto-pollo.webp", "medio-pollo.webp", "pollo-entero.webp", "inca.webp", "chicha.webp", "aguadito.webp", "banquete.webp", "logo.webp"];
+      claves.forEach(function (c) { mapa[c] = [c]; });
+    }
+
+    claves.forEach(function (archivo) {
+      var op = document.createElement("option");
+      op.value = archivo;
+      op.textContent = archivo + " — " + mapa[archivo].join(" / ");
+      selectEl.appendChild(op);
+    });
+
+    actualizarTextoBoton();
+  }
+
+  function actualizarTextoBoton() {
+    var nombre = selectEl.value || "foto.webp";
+    btnDescargar.textContent = "⬇ Descargar " + nombre;
+  }
+
+  function generarWebp(callback) {
+    var calidad = 0.80;
+    var maxBytes = 80 * 1024;
+
+    function intentar() {
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          infoEl.className = "meta err";
+          infoEl.textContent = "Tu navegador no soportó exportar a WebP.";
+          return;
+        }
+        if (blob.size > maxBytes && calidad > 0.42) {
+          calidad = Math.max(0.40, calidad - 0.06);
+          intentar();
+          return;
+        }
+        blobActual = blob;
+        var kb = (blob.size / 1024).toFixed(1);
+        var cumple = blob.size <= maxBytes;
+        infoEl.className = cumple ? "meta ok" : "meta";
+        infoEl.textContent = "600×600 px · WebP (q=" + calidad.toFixed(2) + ") · " + kb + " KB " + (cumple ? "✓ (< 80 KB)" : "");
+        btnDescargar.disabled = false;
+        if (callback) callback();
+      }, "image/webp", calidad);
+    }
+
+    intentar();
+  }
+
+  function dibujarCentrado(fuente, w, h) {
+    var lado = Math.min(w, h);
+    var sx = (w - lado) / 2;
+    var sy = (h - lado) / 2;
+
+    ctx.clearRect(0, 0, 600, 600);
+    ctx.drawImage(fuente, sx, sy, lado, lado, 0, 0, 600, 600);
+    generarWebp();
+  }
+
+  inputEl.addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    blobActual = null;
+    btnDescargar.disabled = true;
+    infoEl.className = "meta";
+    infoEl.textContent = "Procesando y recortando a 600×600 px...";
+
+    if (typeof window.createImageBitmap === "function") {
+      window.createImageBitmap(file).then(function (bitmap) {
+        dibujarCentrado(bitmap, bitmap.width, bitmap.height);
+        if (typeof bitmap.close === "function") bitmap.close();
+      }).catch(function () {
+        cargarConImageTag(file);
+      });
+    } else {
+      cargarConImageTag(file);
+    }
+  });
+
+  function cargarConImageTag(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      dibujarCentrado(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      infoEl.className = "meta err";
+      infoEl.textContent = "No se pudo leer este formato de imagen en este navegador. Si es HEIC en Windows, conviértelo a JPG o ábrelo desde iPhone/Safari.";
+    };
+    img.src = url;
+  }
+
+  selectEl.addEventListener("change", actualizarTextoBoton);
+
+  btnDescargar.addEventListener("click", function () {
+    if (!blobActual) return;
+    var nombre = selectEl.value || "foto.webp";
+    var url = URL.createObjectURL(blobActual);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  poblarProductos();
+})();
+</script>
+</body>
+</html>

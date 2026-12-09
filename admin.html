@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Admin — Pollería Las Brasas</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #FFF8F0; color: #222; font-size: 16px; line-height: 1.4; padding-bottom: 96px; }
+  header {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: linear-gradient(90deg, #8F0A20, #C8102E, #FF4500);
+    color: #FFF; box-shadow: 0 3px 12px rgba(120, 10, 20, 0.28);
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 800; }
+  .btn-salir {
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    color: #FFF; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 12px; }
+  .card {
+    background: #FFF; border: 1px solid #F0E0D0; border-radius: 16px;
+    padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(120,40,20,0.06);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 18px; color: #C8102E; }
+
+  /* Login PIN */
+  .login-box { max-width: 380px; margin: 40px auto; text-align: center; }
+  .pin-input {
+    width: 100%; min-height: 52px; font-size: 24px; text-align: center; letter-spacing: 8px;
+    border: 2px solid #C8102E; border-radius: 12px; margin: 12px 0; padding: 8px;
+  }
+  .btn-primario {
+    width: 100%; min-height: 50px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #C8102E, #8F0A20); color: #FFF;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+
+  /* Switch grande ON/OFF */
+  .fila-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .switch { position: relative; display: inline-block; width: 62px; height: 34px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; cursor: pointer; background: #CCC; border-radius: 999px; transition: 0.2s;
+  }
+  .slider::before {
+    content: ""; position: absolute; height: 26px; width: 26px; left: 4px; bottom: 4px;
+    background: #FFF; border-radius: 50%; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+  .switch input:checked + .slider { background: #128C7E; }
+  .switch input:checked + .slider::before { transform: translateX(28px); }
+
+  /* Días de semana */
+  .dias-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+  .dia-pill input { display: none; }
+  .dia-pill label {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 46px; min-height: 38px; padding: 4px 10px; border-radius: 999px;
+    border: 1.5px solid #D8C4B4; font-size: 13px; font-weight: 800; cursor: pointer; background: #FFF; color: #555;
+  }
+  .dia-pill input:checked + label { background: #C8102E; border-color: #C8102E; color: #FFF; }
+
+  .campos-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .campo label { display: block; font-size: 12px; font-weight: 800; color: #6E5A50; margin-bottom: 4px; }
+  .campo input, .campo select {
+    width: 100%; min-height: 44px; padding: 6px 10px; border: 1.5px solid #E2CEBE;
+    border-radius: 10px; font-size: 15px; font-weight: 700; background: #FFF;
+  }
+
+  /* Items de carta */
+  .cat-titulo { font-size: 15px; font-weight: 800; color: #6E5A50; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .item-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 0;
+    border-bottom: 1px dashed #F0E0D0;
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-nombre { flex: 1; min-width: 0; font-weight: 700; font-size: 14.5px; }
+  .item-estado { font-size: 11.5px; font-weight: 800; display: block; }
+  .item-estado.on { color: #0B7A3B; }
+  .item-estado.off { color: #B00020; }
+  .precio-input {
+    width: 78px; min-height: 42px; padding: 6px 8px; border: 1.5px solid #E2CEBE;
+    border-radius: 10px; font-size: 15px; font-weight: 800; text-align: right;
+  }
+
+  /* Barra fija inferior */
+  .barra-guardar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: rgba(255, 248, 240, 0.96); backdrop-filter: blur(8px);
+    border-top: 1px solid #E8D5C4; padding: 10px 14px;
+  }
+  .barra-inner { max-width: 640px; margin: 0 auto; }
+  .btn-guardar {
+    width: 100%; min-height: 52px; border: none; border-radius: 14px;
+    background: linear-gradient(135deg, #25D366, #128C7E); color: #FFF;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(18, 140, 126, 0.32);
+  }
+  .btn-guardar:disabled { opacity: 0.6; cursor: wait; }
+
+  .toast {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    z-index: 100; padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; font-weight: 800; color: #FFF; background: #173B22;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  .toast.err { background: #B00020; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>⚙️ Admin · Pollería Las Brasas</h1>
+    <button type="button" id="btn-salir" class="btn-salir" hidden>Cerrar sesión</button>
+  </header>
+
+  <main>
+    <!-- LOGIN PIN -->
+    <section id="vista-login" class="card login-box">
+      <h2>Acceso Rápido</h2>
+      <p style="font-size:14px;color:#6E5A50;margin:0 0 8px;">Ingresa tu PIN de administrador para encender promos o actualizar precios.</p>
+      <input type="password" id="input-pin" class="pin-input" inputmode="numeric" placeholder="••••" autocomplete="current-password">
+      <button type="button" id="btn-entrar" class="btn-primario">Ingresar</button>
+      <p id="login-error" style="color:#B00020;font-size:13px;font-weight:700;margin-top:10px;" hidden></p>
+    </section>
+
+    <!-- PANEL PRINCIPAL -->
+    <section id="vista-panel" hidden>
+      <div class="card">
+        <h2>⚡ Promo Relámpago</h2>
+        <div class="fila-switch">
+          <div>
+            <strong id="promo-estado-txt">Activa</strong>
+            <div style="font-size:12.5px;color:#6E5A50;">Muestra el banner y el ítem promocional</div>
+          </div>
+          <label class="switch" aria-label="Encender o apagar Promo Relámpago">
+            <input type="checkbox" id="promo-activa">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <label style="font-size:12px;font-weight:800;color:#6E5A50;">Días activos:</label>
+        <div class="dias-grid" id="promo-dias"></div>
+
+        <div class="campos-grid">
+          <div class="campo">
+            <label for="promo-hora">Hora fin</label>
+            <select id="promo-hora">
+              <option value="18">18:00</option>
+              <option value="19">19:00</option>
+              <option value="20">20:00</option>
+              <option value="21">21:00</option>
+              <option value="22">22:00</option>
+              <option value="23">23:00</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="promo-precio">Precio (S/)</label>
+            <input type="number" id="promo-precio" min="1" step="0.5">
+          </div>
+          <div class="campo">
+            <label for="promo-antes">Antes (S/)</label>
+            <input type="number" id="promo-antes" min="1" step="0.5">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🍗 Disponibilidad y Precios</h2>
+        <div id="lista-carta"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="barra-guardar" class="barra-guardar" hidden>
+    <div class="barra-inner">
+      <button type="button" id="btn-guardar" class="btn-guardar">Guardar y publicar cambios</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var DIAS = [
+    { val: 1, label: "Lun" },
+    { val: 2, label: "Mar" },
+    { val: 3, label: "Mié" },
+    { val: 4, label: "Jue" },
+    { val: 5, label: "Vie" },
+    { val: 6, label: "Sáb" },
+    { val: 0, label: "Dom" }
+  ];
+
+  var LOCAL_ID = new URLSearchParams(window.location.search).get("local") || "demo";
+  var adminPin = "";
+  var catalogo = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function mostrarToast(msg, esError) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast" + (esError ? " err" : "");
+    t.hidden = false;
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  function cargarCatalogo() {
+    return fetch("/api/catalogo?local=" + encodeURIComponent(LOCAL_ID) + "&fresh=1")
+      .then(function (r) {
+        if (!r.ok) throw new Error("No se pudo cargar el catálogo (" + r.status + ")");
+        return r.json();
+      })
+      .then(function (data) {
+        catalogo = data.catalogo;
+        renderPanel();
+      });
+  }
+
+  function renderPanel() {
+    if (!catalogo) return;
+
+    // 1) Promo Relámpago
+    var mk = catalogo.marketing || (catalogo.marketing = {});
+    var promo = mk.promoDia || (mk.promoDia = {
+      activa: false, diasActivos: [4, 5, 6, 0], titulo: "Promo Relámpago",
+      detalle: "1/8 Pollo + Vaso de Chicha helada", precio: 12, precioAntes: 14,
+      itemId: "promo-relampago", horaFin: 23
+    });
+
+    $("promo-activa").checked = promo.activa !== false;
+    $("promo-estado-txt").textContent = promo.activa !== false ? "Activa" : "Apagada";
+    $("promo-activa").onchange = function () {
+      promo.activa = $("promo-activa").checked;
+      $("promo-estado-txt").textContent = promo.activa ? "Activa" : "Apagada";
+    };
+
+    var diasCont = $("promo-dias");
+    diasCont.innerHTML = "";
+    var diasActivos = Array.isArray(promo.diasActivos) ? promo.diasActivos : [4, 5, 6, 0];
+    DIAS.forEach(function (d) {
+      var wrap = document.createElement("span");
+      wrap.className = "dia-pill";
+      var inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.id = "dia-" + d.val;
+      inp.checked = diasActivos.indexOf(d.val) !== -1;
+      inp.onchange = function () {
+        promo.diasActivos = DIAS.filter(function (x) { return $("dia-" + x.val).checked; }).map(function (x) { return x.val; });
+      };
+      var lbl = document.createElement("label");
+      lbl.htmlFor = inp.id;
+      lbl.textContent = d.label;
+      wrap.appendChild(inp);
+      wrap.appendChild(lbl);
+      diasCont.appendChild(wrap);
+    });
+
+    $("promo-hora").value = String(promo.horaFin || 23);
+    $("promo-hora").onchange = function () { promo.horaFin = Number($("promo-hora").value); };
+
+    $("promo-precio").value = promo.precio || 12;
+    $("promo-precio").oninput = function () {
+      var v = parseFloat($("promo-precio").value);
+      if (v > 0) promo.precio = v;
+    };
+
+    $("promo-antes").value = promo.precioAntes || 14;
+    $("promo-antes").oninput = function () {
+      var v = parseFloat($("promo-antes").value);
+      if (v > 0) promo.precioAntes = v;
+    };
+
+    // 2) Carta por categoría
+    var cont = $("lista-carta");
+    cont.innerHTML = "";
+    (catalogo.menu || []).forEach(function (cat) {
+      var h = document.createElement("div");
+      h.className = "cat-titulo";
+      h.textContent = cat.categoria;
+      cont.appendChild(h);
+
+      (cat.items || []).forEach(function (item) {
+        var row = document.createElement("div");
+        row.className = "item-row";
+
+        var info = document.createElement("div");
+        info.className = "item-nombre";
+        info.textContent = item.nombre;
+
+        var est = document.createElement("span");
+        var disp = item.disponible !== false;
+        est.className = "item-estado " + (disp ? "on" : "off");
+        est.textContent = disp ? "Disponible" : "Agotado hoy";
+        info.appendChild(est);
+
+        var precioInp = document.createElement("input");
+        precioInp.type = "number";
+        precioInp.className = "precio-input";
+        precioInp.min = "1";
+        precioInp.step = "0.5";
+        precioInp.value = item.precio;
+        precioInp.setAttribute("aria-label", "Precio de " + item.nombre);
+        precioInp.oninput = function () {
+          var val = parseFloat(precioInp.value);
+          if (val > 0) item.precio = val;
+        };
+
+        var sw = document.createElement("label");
+        sw.className = "switch";
+        sw.setAttribute("aria-label", "Disponibilidad de " + item.nombre);
+        var chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = disp;
+        chk.onchange = function () {
+          item.disponible = chk.checked;
+          est.className = "item-estado " + (chk.checked ? "on" : "off");
+          est.textContent = chk.checked ? "Disponible" : "Agotado hoy";
+        };
+        var sl = document.createElement("span");
+        sl.className = "slider";
+        sw.appendChild(chk);
+        sw.appendChild(sl);
+
+        row.appendChild(info);
+        row.appendChild(precioInp);
+        row.appendChild(sw);
+        cont.appendChild(row);
+      });
+    });
+
+    $("vista-login").hidden = true;
+    $("vista-panel").hidden = false;
+    $("barra-guardar").hidden = false;
+    $("btn-salir").hidden = false;
+  }
+
+  function entrarConPin(pin) {
+    adminPin = pin.trim();
+    if (!adminPin) {
+      $("login-error").textContent = "Ingresa tu PIN.";
+      $("login-error").hidden = false;
+      return;
+    }
+    $("login-error").hidden = true;
+    try { sessionStorage.setItem("admin_pin", adminPin); } catch (e) {}
+    cargarCatalogo().catch(function (err) {
+      $("login-error").textContent = err.message + " (Recuerda ejecutar con Wrangler o en Cloudflare Pages).";
+      $("login-error").hidden = false;
+    });
+  }
+
+  $("btn-entrar").addEventListener("click", function () {
+    entrarConPin($("input-pin").value);
+  });
+
+  $("input-pin").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") entrarConPin($("input-pin").value);
+  });
+
+  $("btn-salir").addEventListener("click", function () {
+    adminPin = "";
+    try { sessionStorage.removeItem("admin_pin"); } catch (e) {}
+    $("vista-panel").hidden = true;
+    $("barra-guardar").hidden = true;
+    $("btn-salir").hidden = true;
+    $("vista-login").hidden = false;
+    $("input-pin").value = "";
+  });
+
+  $("btn-guardar").addEventListener("click", function () {
+    if (!catalogo) return;
+    var btn = $("btn-guardar");
+    btn.disabled = true;
+    btn.textContent = "Publicando...";
+
+    // Sincronizar precio de promoDia con el ítem del menú si existe
+    if (catalogo.marketing && catalogo.marketing.promoDia && catalogo.marketing.promoDia.itemId) {
+      (catalogo.menu || []).forEach(function (cat) {
+        (cat.items || []).forEach(function (it) {
+          if (it.id === catalogo.marketing.promoDia.itemId) {
+            it.precio = catalogo.marketing.promoDia.precio;
+          }
+        });
+      });
+    }
+
+    fetch("/api/admin/catalogo", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminPin
+      },
+      body: JSON.stringify({ localId: LOCAL_ID, catalogo: catalogo })
+    })
+      .then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, data: d }; });
+      })
+      .then(function (res) {
+        if (res.status === 401) {
+          mostrarToast("PIN incorrecto. Vuelve a iniciar sesión.", true);
+          $("btn-salir").click();
+          return;
+        }
+        if (res.status >= 400 || !res.data.ok) {
+          mostrarToast(res.data.error || "Error al guardar", true);
+          return;
+        }
+        mostrarToast("✓ Cambios publicados en vivo");
+      })
+      .catch(function () {
+        mostrarToast("Sin conexión al servidor Edge", true);
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = "Guardar y publicar cambios";
+      });
+  });
+
+  try {
+    var savedPin = sessionStorage.getItem("admin_pin");
+    if (savedPin) entrarConPin(savedPin);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

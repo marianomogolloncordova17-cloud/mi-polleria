@@ -178,6 +178,52 @@ input:focus {
   color: var(--color-texto);
 }
 
+.titulo-categoria {
+  scroll-margin-top: 122px;
+}
+
+/* ============================================================
+   NAVEGACIÓN STICKY POR CATEGORÍAS
+   ============================================================ */
+.nav-categorias {
+  position: sticky;
+  top: 58px;
+  z-index: 90;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 10px 12px;
+  margin: 0 -12px 14px;
+  background: color-mix(in srgb, var(--color-fondo) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.nav-categorias::-webkit-scrollbar { display: none; }
+
+.cat-pill {
+  flex: none;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--borde-suave);
+  background: var(--superficie);
+  color: var(--color-texto);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cat-pill.activa {
+  background: var(--color-primario);
+  border-color: var(--color-primario);
+  color: #FFFFFF;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-primario) 30%, transparent);
+}
+
 /* ============================================================
    BANDA DE MARCA (marketing, opcional vía LOCAL.marketing)
    ============================================================ */
@@ -485,6 +531,14 @@ input:focus {
   letter-spacing: 0.2px;
 }
 
+.precio-antes {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-decoration: line-through;
+  margin-right: 4px;
+}
+
 .boton-mas {
   width: 48px;
   height: 48px;
@@ -505,6 +559,33 @@ input:focus {
 }
 
 .boton-mas:active { transform: scale(0.9); }
+
+.boton-mas:disabled {
+  background: #DFD5CC;
+  color: #7D6D63;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tarjeta-agotada {
+  opacity: 0.72;
+}
+
+.tarjeta-agotada .foto-producto img {
+  filter: grayscale(0.75);
+}
+
+.badge-agotado {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F5E6E4;
+  color: #8F1D1D;
+  font-size: 11.5px;
+  font-weight: 800;
+}
 
 /* Badge de prueba social: SIEMPRE absoluto, fuera del flujo */
 .badge-destacado {
@@ -595,7 +676,8 @@ input:focus {
    BOTONES GENERALES
    ============================================================ */
 .boton-primario,
-.boton-secundario {
+.boton-secundario,
+.boton-whatsapp {
   width: 100%;
   min-height: 50px;
   border-radius: 14px;
@@ -605,6 +687,16 @@ input:focus {
   margin-bottom: 10px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
+
+.boton-whatsapp {
+  min-height: 54px;
+  border: none;
+  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(18, 140, 126, 0.35);
+}
+
+.boton-whatsapp:active { transform: scale(0.98); }
 
 .boton-primario {
   border: none;
@@ -624,8 +716,70 @@ input:focus {
 .boton-secundario:active { transform: scale(0.98); }
 
 /* ============================================================
-   PANTALLA DE CARRITO
+   PANTALLA DE CHECKOUT UNIFICADO
    ============================================================ */
+.checkout-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.checkout-cabecera .titulo-pantalla { margin: 0; }
+.checkout-cabecera .resumen-mesa { margin: 0; }
+
+.carrito-vacio {
+  background: var(--superficie);
+  border: 1px dashed var(--borde-suave);
+  border-radius: 14px;
+  padding: 18px;
+  text-align: center;
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+/* Order Bumps en 1 clic */
+.order-bumps {
+  margin: 10px 0 12px;
+  padding: 11px 12px;
+  background: #FFFDF7;
+  border: 1.5px dashed var(--color-oro);
+  border-radius: 12px;
+}
+
+.ob-titulo {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #6B4A1E;
+}
+
+.ob-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ob-chip {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-primario);
+  background: var(--superficie);
+  color: var(--color-primario);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.ob-chip:active {
+  background: var(--color-primario);
+  color: #FFFFFF;
+  transform: scale(0.96);
+}
+
 .linea-carrito {
   display: flex;
   flex-wrap: wrap;
@@ -882,7 +1036,16 @@ input:focus {
   letter-spacing: 0.2px;
   box-shadow: 0 10px 26px color-mix(in srgb, var(--color-primario) 52%, transparent), 0 0 0 4px rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(22px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.boton-flotante.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .boton-flotante:active { transform: scale(0.98); }
@@ -890,21 +1053,14 @@ input:focus {
 @media (min-width: 768px) {
   .boton-flotante {
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, 22px);
     max-width: 560px;
     padding: 0 40px;
   }
-  .boton-flotante:active { transform: translateX(-50%) scale(0.98); }
-}
-
-@keyframes pulso-carrito {
-  0%   { box-shadow: 0 6px 16px rgba(255, 69, 0, 0.4), 0 0 0 4px rgba(255,255,255,.6); }
-  50%  { box-shadow: 0 6px 26px rgba(255, 69, 0, 0.9), 0 0 0 4px rgba(255,255,255,.6); }
-  100% { box-shadow: 0 6px 16px rgba(255, 69, 0, 0.4), 0 0 0 4px rgba(255,255,255,.6); }
-}
-
-.boton-flotante {
-  animation: pulso-carrito 2s ease-in-out 3;
+  .boton-flotante.visible {
+    transform: translate(-50%, 0);
+  }
+  .boton-flotante:active { transform: translate(-50%, 0) scale(0.98); }
 }
 
 /* Rebote al agregar un producto */

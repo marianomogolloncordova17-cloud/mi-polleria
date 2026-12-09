@@ -87,3 +87,25 @@ Cambio	Detalle
 Todo lo nuevo es OPCIONAL: si tu archivo de cliente no tiene
 `marketing` ni `whatsappCocina`, la web funciona exactamente igual que la
 versión anterior del SPEC.
+
+---
+
+## Despliegue Dinámico en Cloudflare Pages + KV (Costo Cero)
+
+Para encender/apagar la **Promo Relámpago**, editar precios o marcar platos como **Agotado hoy** desde `/admin.html` sin tocar código:
+
+1. **Crear el namespace KV:**
+   - En el panel de Cloudflare → **Storage & Databases → KV** → **Create a namespace** llamado `CATALOGO_KV`.
+2. **Conectar tu repositorio en Cloudflare Pages:**
+   - **Workers & Pages → Create → Pages → Connect to Git** → selecciona `mi-polleria`.
+   - Build command: *(vacío)* · Build output directory: `.` (raíz).
+3. **Vincular KV y PIN en Settings → Variables and Secrets / Functions:**
+   - **KV namespace bindings:** Variable name `CATALOGO_KV` → selecciona el namespace creado.
+   - **Environment variables (Secret):** Variable name `ADMIN_PIN` → coloca tu PIN numérico (ej. `4829`).
+4. **Probar en local con Wrangler:**
+   ```bash
+   npx wrangler pages dev . --kv CATALOGO_KV --binding ADMIN_PIN=1234
+   ```
+   - Carta cliente: `http://localhost:8788/?local=demo&mesa=4`
+   - Panel admin móvil: `http://localhost:8788/admin.html`
+   - Optimizador de fotos reales (`600×600` WebP): abre `optimizador-fotos.html` en tu navegador.

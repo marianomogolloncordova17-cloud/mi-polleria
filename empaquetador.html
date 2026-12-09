@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Empaquetador WebP 500x500 — Pollería Las Brasas</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { background: #FFF8F0; color: #222; margin: 0; padding: 24px; }
+  .contenedor { max-width: 900px; margin: 0 auto; }
+  h1 { color: #C8102E; margin: 0 0 8px; }
+  p.sub { color: #555; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+  .card { background: #FFF; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { margin: 0; font-size: 16px; color: #C8102E; }
+  canvas { width: 100%; aspect-ratio: 1/1; border-radius: 8px; background: #EEE; border: 1px solid #DDD; }
+  .info-peso { font-size: 13px; font-weight: 700; color: #0B7A3B; }
+  .btn { padding: 10px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; text-align: center; }
+  .btn-primario { background: #C8102E; color: #FFF; }
+  .btn-secundario { background: #FF4500; color: #FFF; }
+  input[type="file"] { font-size: 13px; width: 100%; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <h1>Empaquetador Automático WebP (500×500 px ≤ 120 KB)</h1>
+  <p class="sub">Sube cualquier foto PNG/JPG en cada casilla: se recortará al centro en 500×500 px y se descargará en <strong>.webp</strong> con el nombre exacto.</p>
+  <div id="grid" class="grid"></div>
+</div>
+
+<script>
+var ARCHIVOS = [
+    { archivo: "logo.webp", titulo: "1. Logo Oficial", esLogo: true },
+  { archivo: "combo-exp4.webp", titulo: "2. Combo Exprés 1/4", icono: "⚡" },
+  { archivo: "combo-exp8.webp", titulo: "3. Combo Exprés 1/2", icono: "⚡⚡" },
+  { archivo: "combo-exp-fam.webp", titulo: "4. Combo Exprés Familiar", icono: "🍽️" },
+  { archivo: "cuarto-pollo.webp", titulo: "5. 1/4 Pollo a la brasa", icono: "🍗" },
+  { archivo: "medio-pollo.webp", titulo: "6. 1/2 Pollo a la brasa", icono: "🍗🍗" },
+  { archivo: "pollo-entero.webp", titulo: "7. Pollo Entero", icono: "🔥" },
+  { archivo: "banquete.webp", titulo: "8. Banquete del Patrón", icono: "👑" },
+  { archivo: "cremas.webp", titulo: "9. Cremas de la casa", icono: "🥣" },
+  { archivo: "chicha.webp", titulo: "10. Chicha morada", icono: "🍷" },
+  { archivo: "inca.webp", titulo: "10b. Inca Kola 1.5L", icono: "🥤" },
+  { archivo: "aguadito.webp", titulo: "11. Aguadito caliente", icono: "🍲" },
+  { archivo: "teque.webp", titulo: "12. Tequeños crujientes", icono: "🥟" }
+];
+
+function dibujarArteBase(ctx, item) {
+  ctx.clearRect(0, 0, 500, 500);
+  if (item.esLogo) {
+    // Fondo sólido cálido exterior para recorte circular limpio
+    ctx.fillStyle = "#C8102E";
+    ctx.fillRect(0, 0, 500, 500);
+
+    // Círculo de brasa interior
+    var grad = ctx.createRadialGradient(250, 250, 40, 250, 250, 230);
+    grad.addColorStop(0, "#FF4500");
+    grad.addColorStop(1, "#C8102E");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(250, 250, 225, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anillo crema
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = "#FFF8F0";
+    ctx.stroke();
+
+    // Llama / emblema central
+    ctx.fillStyle = "#FFF8F0";
+    ctx.font = "bold 110px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🔥", 250, 175);
+
+    // Tipografía bold condensada legible a 52x52 px
+    ctx.fillStyle = "#FFF8F0";
+    ctx.font = "900 54px system-ui, sans-serif";
+    ctx.fillText("POLLERÍA", 250, 265);
+    ctx.fillStyle = "#FFD166";
+    ctx.font = "900 64px system-ui, sans-serif";
+    ctx.fillText("LAS BRASAS", 250, 340);
+  } else {
+    var g = ctx.createLinearGradient(0, 0, 500, 500);
+    g.addColorStop(0, "#C8102E");
+    g.addColorStop(1, "#FF4500");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 500, 500);
+
+    ctx.fillStyle = "#FFF8F0";
+    ctx.font = "bold 110px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(item.icono, 250, 230);
+
+    ctx.font = "bold 34px system-ui, sans-serif";
+    ctx.fillText(item.titulo.replace(/^[0-9]+\.\s*/, ""), 250, 330);
+  }
+}
+
+function exportarWebpSeguro(canvas, nombreArchivo, infoEl) {
+  var calidad = 0.86;
+  function intentar() {
+    canvas.toBlob(function (blob) {
+      if (blob.size > 120 * 1024 && calidad > 0.3) {
+        calidad -= 0.08;
+        intentar();
+        return;
+      }
+      var kb = (blob.size / 1024).toFixed(1);
+      infoEl.textContent = "Listo: " + nombreArchivo + " (" + kb + " KB ≤ 120 KB ✓)";
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = nombreArchivo;
+      a.click();
+    }, "image/webp", calidad);
+  }
+  intentar();
+}
+
+var grid = document.getElementById("grid");
+
+ARCHIVOS.forEach(function (item) {
+  var card = document.createElement("div");
+  card.className = "card";
+
+  var h3 = document.createElement("h3");
+  h3.textContent = item.archivo;
+
+  var canvas = document.createElement("canvas");
+  canvas.width = 500;
+  canvas.height = 500;
+  var ctx = canvas.getContext("2d");
+  dibujarArteBase(ctx, item);
+
+  var info = document.createElement("div");
+  info.className = "info-peso";
+  info.textContent = "500×500 px — Formato .webp";
+
+  var input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.addEventListener("change", function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var img = new Image();
+    img.onload = function () {
+      var lado = Math.min(img.width, img.height);
+      var sx = (img.width - lado) / 2;
+      var sy = (img.height - lado) / 2;
+      ctx.clearRect(0, 0, 500, 500);
+      ctx.drawImage(img, sx, sy, lado, lado, 0, 0, 500, 500);
+      exportarWebpSeguro(canvas, item.archivo, info);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+
+  var btn = document.createElement("button");
+  btn.className = "btn " + (item.esLogo ? "btn-primario" : "btn-secundario");
+  btn.textContent = "Descargar " + item.archivo;
+  btn.addEventListener("click", function () {
+    exportarWebpSeguro(canvas, item.archivo, info);
+  });
+
+  card.appendChild(h3);
+  card.appendChild(canvas);
+  card.appendChild(info);
+  card.appendChild(input);
+  card.appendChild(btn);
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>

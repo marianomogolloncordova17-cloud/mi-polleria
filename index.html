@@ -53,6 +53,9 @@
         <button type="button" class="boton-promo" id="pd-boton">+ Agregar promo</button>
       </div>
 
+      <!-- Navegación rápida sticky por categorías -->
+      <nav id="nav-categorias" class="nav-categorias" aria-label="Categorías del menú" hidden></nav>
+
       <div id="lista-menu"><!-- las tarjetas se renderizan por app.js desde los datos --></div>
 
       <!-- Zona marketing (opcional): testimonios, club, ubicación -->
@@ -101,61 +104,61 @@
 
     </section>
 
-    <!-- PANTALLA 2: CARRITO (sección 7) -->
+    <!-- PANTALLA 2: CHECKOUT UNIFICADO (Carrito + Confirmación) -->
     <section id="pantalla-carrito" class="pantalla" hidden>
-      <h2 class="titulo-pantalla">Tu pedido 🛒</h2>
+      <div class="checkout-cabecera">
+        <h2 class="titulo-pantalla">Tu pedido 🛒</h2>
+        <span id="checkout-mesa" class="resumen-mesa" hidden></span>
+      </div>
       <div id="lineas-carrito"><!-- las líneas se renderizan por app.js --></div>
 
-      <!-- Barra de Recompensa (nuevo v4.1): cuánto falta para el premio -->
+      <!-- Barra de Recompensa (v4.1): cuánto falta para el premio -->
       <div id="barra-recompensa" hidden>
         <p id="texto-recompensa"></p>
         <div class="progreso-fondo"><div id="progreso-barra" class="progreso-barra"></div></div>
       </div>
 
+      <!-- Order Bumps en 1 clic cuando falta para la meta -->
+      <div id="order-bumps" class="order-bumps" hidden>
+        <p class="ob-titulo">⚡ Completa tu premio en 1 toque:</p>
+        <div id="order-bumps-lista" class="ob-lista"></div>
+      </div>
+
       <div id="total-carrito" class="total-carrito"><!-- el total se renderiza por app.js --></div>
-      <button type="button" id="boton-confirmar" class="boton-primario">Confirmar pedido</button>
+
+      <div id="checkout-detalles">
+        <label class="etiqueta-campo" for="nota-pedido">¿Algo más que debamos saber? (opcional)</label>
+        <textarea id="nota-pedido" rows="2" maxlength="80" placeholder="Ej.: sin ají, traer vasos extra"></textarea>
+        <div id="contador-nota">0/80</div>
+
+        <!-- Destino del pedido: oculto automáticamente si whatsappCocina está vacío -->
+        <div id="bloque-destino" hidden>
+          <span class="etiqueta-campo" id="etiqueta-destino">¿A quién le enviamos el pedido?</span>
+          <div id="selector-destino" role="radiogroup" aria-labelledby="etiqueta-destino">
+            <span class="destino-op">
+              <input type="radio" name="destino" id="dest-caja" value="caja" checked>
+              <label for="dest-caja">
+                <span class="dest-ico">🧾</span>
+                <span class="dest-nombre">Caja</span>
+                <span class="dest-ayuda">Confirma tu pedido</span>
+              </label>
+            </span>
+            <span class="destino-op" id="op-cocina" hidden>
+              <input type="radio" name="destino" id="dest-cocina" value="cocina">
+              <label for="dest-cocina">
+                <span class="dest-ico">👨‍🍳</span>
+                <span class="dest-nombre">Cocina</span>
+                <span class="dest-ayuda">Directo a la parrilla</span>
+              </label>
+            </span>
+          </div>
+          <p class="aviso-destino" id="aviso-destino">Se abre WhatsApp con el pedido listo para enviar a caja. Tú presionas Enviar.</p>
+        </div>
+
+        <button type="button" id="boton-enviar-whatsapp" class="boton-whatsapp">📲 Enviar pedido a Caja</button>
+      </div>
+
       <button type="button" id="boton-volver-lista" class="boton-secundario">Seguir pidiendo</button>
-    </section>
-
-    <!-- PANTALLA 3: CONFIRMACIÓN (sección 7) + destino WhatsApp (v4) -->
-    <section id="pantalla-confirmacion" class="pantalla" hidden>
-      <h2 class="titulo-pantalla">Confirma tu pedido</h2>
-
-      <!-- Barra de Recompensa (nuevo v4.1): mismos IDs con prefijo conf- -->
-      <div id="conf-barra-recompensa" hidden>
-        <p id="conf-texto-recompensa"></p>
-        <div class="progreso-fondo"><div id="conf-progreso-barra" class="progreso-barra"></div></div>
-      </div>
-
-      <div id="resumen-confirmacion"><!-- el resumen se renderiza por app.js --></div>
-      <label class="etiqueta-campo" for="nota-pedido">¿Algo más que debamos saber? (opcional)</label>
-      <textarea id="nota-pedido" rows="3" maxlength="80" placeholder="Ej.: sin ají, traer vasos extra"></textarea>
-      <div id="contador-nota">0/80</div>
-
-      <!-- Destino del pedido (nuevo en v4): Caja por defecto, Cocina opcional -->
-      <span class="etiqueta-campo" id="etiqueta-destino">¿A quién le enviamos el pedido?</span>
-      <div id="selector-destino" role="radiogroup" aria-labelledby="etiqueta-destino">
-        <span class="destino-op">
-          <input type="radio" name="destino" id="dest-caja" value="caja" checked>
-          <label for="dest-caja">
-            <span class="dest-ico">🧾</span>
-            <span class="dest-nombre">Caja</span>
-            <span class="dest-ayuda">Confirma tu pedido</span>
-          </label>
-        </span>
-        <span class="destino-op" id="op-cocina" hidden>
-          <input type="radio" name="destino" id="dest-cocina" value="cocina">
-          <label for="dest-cocina">
-            <span class="dest-ico">👨‍🍳</span>
-            <span class="dest-nombre">Cocina</span>
-            <span class="dest-ayuda">Directo a la parrilla</span>
-          </label>
-        </span>
-      </div>
-      <p class="aviso-destino" id="aviso-destino">Se abre WhatsApp con el pedido listo para enviar a caja. Tú presionas Enviar.</p>
-
-      <button type="button" id="boton-enviar-whatsapp" class="boton-primario">Confirmar y enviar por WhatsApp</button>
-      <button type="button" id="boton-editar-pedido" class="boton-secundario">Editar pedido</button>
     </section>
 
     <!-- PANTALLA DE AVISO: cortesía y errores (sección 12) -->
