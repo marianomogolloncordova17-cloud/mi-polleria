@@ -43,6 +43,24 @@ export function getLimaTimeISO(nowMs = Date.now()) {
   );
 }
 
+export function getLimaTimeISOWithMs(nowMs = Date.now()) {
+  const d = getLimaDateObj(nowMs);
+  const pad = (n) => (n < 10 ? "0" : "") + n;
+  const pad3 = (n) => String(n).padStart(3, "0");
+  return (
+    getLimaDateYYYYMMDD(nowMs) +
+    "T" +
+    pad(d.getUTCHours()) +
+    ":" +
+    pad(d.getUTCMinutes()) +
+    ":" +
+    pad(d.getUTCSeconds()) +
+    "." +
+    pad3(d.getUTCMilliseconds()) +
+    "-05:00"
+  );
+}
+
 export function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,

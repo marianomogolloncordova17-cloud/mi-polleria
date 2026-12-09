@@ -1,9 +1,8 @@
 import {
   getLimaDateYYYYMMDD,
   getLimaTimeHHMM,
-  getLimaTimeISO,
-  jsonResponse,
-  sanitizeLocalId
+  getLimaTimeISOWithMs,
+  jsonResponse
 } from "./_utils.js";
 
 const METODOS_VALIDOS = ["Yape", "Plin", "Efectivo", "Tarjeta", "Por confirmar"];
@@ -18,9 +17,7 @@ function normalizarMetodoPago(valor) {
 }
 
 function generarIdCorto() {
-  const t = Date.now().toString(36).slice(-4);
-  const r = Math.random().toString(36).slice(2, 6);
-  return (t + r).toUpperCase();
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
 }
 
 export async function onRequestPost(context) {
@@ -28,7 +25,7 @@ export async function onRequestPost(context) {
 
   if (!env || !env.PEDIDOS_DB) {
     return jsonResponse(
-      { error: "Base de datos D1 PEDIDOS_DB no vinculada." },
+      { ok: false, error: "Base de datos D1 PEDIDOS_DB no vinculada." },
       500
     );
   }
@@ -37,19 +34,53 @@ export async function onRequestPost(context) {
   try {
     payload = await request.json();
   } catch (e) {
-    return jsonResponse({ error: "JSON inválido." }, 400);
+    return jsonResponse({ ok: false, error: "JSON inválido." }, 400);
   }
 
   if (!payload || typeof payload !== "object") {
-    return jsonResponse({ error: "Datos del pedido inválidos." }, 400);
+    return jsonResponse({ ok: false, error: "Datos del pedido inválidos." }, 400);
   }
 
   const url = new URL(request.url);
-  const localId = sanitizeLocalId(payload.local || url.searchParams.get("local"));
+  const rawLocal = payload.local !== undefined ? payload.local : url.searchParams.get("local");
+  let localId = "demo";
+  if (rawLocal !== null && rawLocal !== undefined && String(rawLocal).trim() !== "") {
+    const norm = String(rawLocal).trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,32}$/.test(norm)) {
+      return jsonResponse(
+        { ok: false, error: "Identificador de local inválido." },
+        400,
+        { "Cache-Control": "no-store" }
+      );
+    }
+    localId = norm;
+  }
+
+  // Validar existencia y estado activo del restaurante en CATALOGO_KV
+  if (env.CATALOGO_KV) {
+    const saasCfg = await env.CATALOGO_KV.get(`saas_config:${localId}`, "json");
+    if (saasCfg && saasCfg.activo === false) {
+      return jsonResponse(
+        { ok: false, error: "Este restaurante está temporalmente pausado." },
+        403,
+        { "Cache-Control": "no-store" }
+      );
+    }
+    if (localId !== "demo" && !saasCfg) {
+      const catExiste = await env.CATALOGO_KV.get(`catalogo:${localId}`, "json");
+      if (!catExiste) {
+        return jsonResponse(
+          { ok: false, error: "Restaurante no encontrado." },
+          404,
+          { "Cache-Control": "no-store" }
+        );
+      }
+    }
+  }
 
   const total = Number(payload.total);
   if (!Number.isFinite(total) || total <= 0) {
-    return jsonResponse({ error: "Total inválido." }, 400);
+    return jsonResponse({ ok: false, error: "Total inválido." }, 400);
   }
 
   let detalle = "";
@@ -69,7 +100,7 @@ export async function onRequestPost(context) {
   }
 
   if (!detalle) {
-    return jsonResponse({ error: "El pedido no contiene productos." }, 400);
+    return jsonResponse({ ok: false, error: "El pedido no contiene productos." }, 400);
   }
 
   const rawMesa = payload.mesa;
@@ -85,7 +116,7 @@ export async function onRequestPost(context) {
   const nowMs = Date.now();
   const fecha = getLimaDateYYYYMMDD(nowMs);
   const hora = getLimaTimeHHMM(nowMs);
-  const createdAt = getLimaTimeISO(nowMs);
+  const createdAt = getLimaTimeISOWithMs(nowMs);
   const totalRedondeado = Number(total.toFixed(2));
   const id = generarIdCorto();
 
@@ -119,7 +150,8 @@ export async function onRequestPost(context) {
     bonus,
     metodoPago,
     total: totalRedondeado,
-    estado: "pendiente"
+    estado: "pendiente",
+    createdAt
   };
 
   return jsonResponse({ ok: true, local: localId, fecha, pedido }, 201, {

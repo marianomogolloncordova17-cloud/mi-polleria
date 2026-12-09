@@ -318,6 +318,14 @@
               <strong id="res-efectivo">S/ 0.00</strong>
             </div>
             <div class="res-card">
+              <small>💳 Tarjeta</small>
+              <strong id="res-tarjeta">S/ 0.00</strong>
+            </div>
+            <div class="res-card" id="res-card-por-confirmar" hidden>
+              <small>❓ Por confirmar</small>
+              <strong id="res-por-confirmar">S/ 0.00</strong>
+            </div>
+            <div class="res-card">
               <small>⏳ Pendientes</small>
               <strong id="res-pendientes">0</strong>
             </div>
@@ -502,6 +510,8 @@
     var sumYape = 0;
     var sumPlin = 0;
     var sumEfectivo = 0;
+    var sumTarjeta = 0;
+    var sumPorConfirmar = 0;
     var cntPendientes = 0;
 
     pedidosCaja.forEach(function (p) {
@@ -513,6 +523,8 @@
         if (p.metodoPago === "Yape") sumYape += m;
         else if (p.metodoPago === "Plin") sumPlin += m;
         else if (p.metodoPago === "Efectivo") sumEfectivo += m;
+        else if (p.metodoPago === "Tarjeta") sumTarjeta += m;
+        else sumPorConfirmar += m;
       }
     });
 
@@ -520,6 +532,11 @@
     $("res-yape").textContent = "S/ " + sumYape.toFixed(2);
     $("res-plin").textContent = "S/ " + sumPlin.toFixed(2);
     $("res-efectivo").textContent = "S/ " + sumEfectivo.toFixed(2);
+    $("res-tarjeta").textContent = "S/ " + sumTarjeta.toFixed(2);
+    if ($("res-card-por-confirmar")) {
+      $("res-card-por-confirmar").hidden = (sumPorConfirmar <= 0);
+      $("res-por-confirmar").textContent = "S/ " + sumPorConfirmar.toFixed(2);
+    }
     $("res-pendientes").textContent = String(cntPendientes);
 
     var lista = $("caja-lista");
@@ -642,6 +659,7 @@
           return;
         }
         if (res.status >= 400 || !res.data.ok) {
+          renderCaja();
           mostrarToast(res.data.error || "No se pudo actualizar el pedido", true);
           return;
         }
@@ -651,6 +669,7 @@
         mostrarToast("✓ Pedido actualizado");
       })
       .catch(function () {
+        renderCaja();
         mostrarToast("Error de conexión con Cloudflare", true);
       });
   }
@@ -667,6 +686,15 @@
     if (confirmados.length === 0) {
       mostrarToast("No hay pedidos confirmados para exportar en " + fecha, true);
       return;
+    }
+
+    var cntPendientes = pedidosCaja.filter(function (p) { return p.estado === "pendiente"; }).length;
+    if (cntPendientes > 0) {
+      var continuar = window.confirm(
+        "Aún hay " + cntPendientes + " pedido(s) pendiente(s) sin confirmar.\n" +
+        "Solo los pedidos confirmados se incluirán en el Excel.\n\n¿Deseas descargar el cierre de todas formas?"
+      );
+      if (!continuar) return;
     }
 
     var filas = confirmados.map(function (v) {
@@ -727,7 +755,7 @@
 
     var wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, "Cierre Diario");
-    window.XLSX.writeFile(wb, "Cierre_Polleria_" + fecha + ".xlsx");
+    window.XLSX.writeFile(wb, "Cierre_" + LOCAL_ID + "_" + fecha + ".xlsx");
     mostrarToast("📥 Excel descargado (" + confirmados.length + " confirmados)");
   }
 
