@@ -50,7 +50,7 @@ body {
   font-size: 16px; /* tipografía mínima 16px (sección 11) */
   line-height: 1.45;
   color: var(--color-texto);
-  background: var(--color-fondo);
+  background: #FFFFFF;
   min-height: 100vh;
 }
 
@@ -68,7 +68,7 @@ input:focus {
 }
 
 /* ============================================================
-   ENCABEZADO FIJO (sección 7): logo/nombre + MESA N + DEMO
+   ENCABEZADO FIJO PROTAGONISTA: logo grande + nombre/micro-línea + MESA N
    ============================================================ */
 #encabezado {
   position: fixed;
@@ -76,12 +76,12 @@ input:focus {
   z-index: 100;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 8px 14px;
-  background: linear-gradient(90deg, var(--color-oscuro) 0%, var(--color-primario) 55%, var(--color-naranja) 100%);
+  gap: 12px;
+  min-height: 80px;
+  padding: 8px 16px;
+  background: linear-gradient(95deg, var(--color-oscuro) 0%, var(--color-primario) 65%, color-mix(in srgb, var(--color-primario) 75%, var(--color-naranja)) 100%);
   color: #FFFFFF;
-  box-shadow: 0 3px 14px rgba(120, 10, 20, 0.35);
+  box-shadow: 0 4px 18px rgba(80, 12, 16, 0.28);
 }
 
 #local-info {
@@ -89,85 +89,125 @@ input:focus {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+}
+
+.local-textos {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 #local-logo {
-  width: 42px;
-  height: 42px;
+  width: 64px;
+  height: 64px;
   flex: none;
   border-radius: 50%;
   object-fit: cover;
-  background: rgba(255, 255, 255, 0.2);
-  border: 2px solid rgba(255, 220, 140, 0.85);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: #FFFFFF;
+  border: 2.5px solid rgba(255, 240, 200, 0.95);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 /* Monograma si el local no definió logoUrl */
 #local-monograma {
-  width: 42px;
-  height: 42px;
+  width: 64px;
+  height: 64px;
   flex: none;
   border-radius: 50%;
   display: none; /* app.js lo activa si no hay logo */
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at 30% 25%, var(--color-naranja), var(--color-oscuro));
-  border: 2px solid rgba(255, 220, 140, 0.85);
-  font-size: 20px;
-  font-weight: 800;
+  border: 2.5px solid rgba(255, 240, 200, 0.95);
+  font-size: 28px;
+  font-weight: 900;
   color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
 }
 
 #local-nombre {
   margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 0.2px;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
-/* El distintivo MESA N es el dato más visible de la pantalla (sección 7) */
+#local-subtitulo {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 244, 232, 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* El distintivo MESA N es una pastilla de alto contraste al primer vistazo */
 #badge-mesa {
   background: #FFFFFF;
   color: var(--color-primario);
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 15.5px;
+  font-weight: 900;
   line-height: 1;
-  padding: 10px 16px;
+  padding: 11px 16px;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  border: 2px solid rgba(255, 240, 200, 0.9);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26);
   flex: none;
 }
 
 #etiqueta-demo {
-  background: rgba(40, 4, 8, 0.5);
+  background: rgba(25, 4, 6, 0.55);
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.4px;
-  padding: 7px 11px;
+  letter-spacing: 1.2px;
+  padding: 6px 9px;
   border-radius: 8px;
   flex: none;
 }
 
 /* ============================================================
-   ZONA PRINCIPAL
+   ZONA PRINCIPAL (Marco cálido sutil en PC, limpio blanco en móvil)
    ============================================================ */
 #contenido {
-  padding: 76px 12px 110px; /* hueco para header fijo y botón flotante */
+  background: #FFFFFF;
+  padding: 96px 12px 116px; /* hueco para header grande y botón flotante */
 }
 
 @media (min-width: 768px) {
+  body {
+    background: #FAF6F2;
+  }
+  #encabezado {
+    min-height: 88px;
+    padding: 8px 24px;
+  }
+  #local-logo, #local-monograma {
+    width: 72px;
+    height: 72px;
+  }
+  #local-nombre {
+    font-size: 23px;
+  }
+  #local-subtitulo {
+    font-size: 13px;
+  }
   #contenido {
-    max-width: 720px;
-    margin: 0 auto;
-    padding-left: 16px;
-    padding-right: 16px;
+    max-width: 740px;
+    margin: 102px auto 36px;
+    padding: 24px 24px 116px;
+    background: #FFFFFF;
+    border-radius: 22px;
+    border: 1px solid #EFE4D8;
+    box-shadow: 0 10px 36px rgba(90, 45, 20, 0.08);
   }
 }
 
@@ -179,7 +219,7 @@ input:focus {
 }
 
 .titulo-categoria {
-  scroll-margin-top: 122px;
+  scroll-margin-top: 146px;
 }
 
 /* ============================================================
@@ -187,7 +227,7 @@ input:focus {
    ============================================================ */
 .nav-categorias {
   position: sticky;
-  top: 58px;
+  top: 80px;
   z-index: 90;
   display: flex;
   gap: 8px;
@@ -195,9 +235,17 @@ input:focus {
   scrollbar-width: none;
   padding: 10px 12px;
   margin: 0 -12px 14px;
-  background: color-mix(in srgb, var(--color-fondo) 94%, transparent);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--borde-suave);
+}
+
+@media (min-width: 768px) {
+  .nav-categorias {
+    top: 88px;
+    margin: 0 -24px 14px;
+    padding: 10px 24px;
+  }
 }
 
 .nav-categorias::-webkit-scrollbar { display: none; }
@@ -852,15 +900,86 @@ input:focus {
 }
 
 /* ============================================================
-   BARRA DE RECOMPENSA (nuevo v4.1 — Efecto Gradiente de Meta)
-   Muestra cuánto falta para el premio en el carrito y en la
-   confirmación. Al 100% el relleno pasa a verde (logro).
+   BARRA DE RECOMPENSA (Carta + Checkout) & CHECKOUT HERO
    ============================================================ */
-#barra-recompensa, #conf-barra-recompensa { margin: 12px 0; padding: 12px; background: #FFF8F0; border: 1px solid var(--borde-suave); border-radius: 12px; }
-#texto-recompensa, #conf-texto-recompensa { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--color-texto); text-align: center; }
-.progreso-fondo { height: 12px; background: #E0E0E0; border-radius: 999px; overflow: hidden; }
-.progreso-barra { height: 100%; width: 0%; background: linear-gradient(90deg, var(--color-primario), var(--color-naranja)); transition: width 0.4s ease; }
-.progreso-barra.completa { background: linear-gradient(90deg, #25D366, #128A46); }
+.barra-recompensa-box {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  background: #FFFBF4;
+  border: 1.5px solid #F2DFC4;
+  border-radius: 14px;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.barra-recompensa-box.desbloqueada {
+  background: linear-gradient(125deg, #FEF9E7 0%, #ECFDF3 100%);
+  border-color: #6EE7B7;
+  box-shadow: 0 4px 14px rgba(21, 128, 61, 0.12);
+}
+
+.barra-recompensa-box p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-texto);
+  text-align: center;
+}
+
+.barra-recompensa-box.desbloqueada p {
+  color: #14532D;
+}
+
+.progreso-fondo { height: 11px; background: #EDE4DB; border-radius: 999px; overflow: hidden; }
+.progreso-barra { height: 100%; width: 0%; background: linear-gradient(90deg, var(--color-primario), var(--color-oro)); border-radius: 999px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.progreso-barra.completa { background: linear-gradient(90deg, #F59E0B, #16A34A); }
+
+.checkout-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  color: #FFFFFF;
+  background: linear-gradient(125deg, var(--color-oscuro) 0%, var(--color-primario) 100%);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-primario) 28%, transparent);
+}
+
+.checkout-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.checkout-titulo {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.checkout-mesa-pill {
+  background: #FFFFFF;
+  color: var(--color-primario);
+  font-size: 13.5px;
+  font-weight: 900;
+  padding: 8px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.cta-micro {
+  margin: -4px 0 14px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
 
 .total-carrito {
   background: var(--superficie);
@@ -903,15 +1022,21 @@ input:focus {
   margin: 4px 0 12px;
 }
 
-/* Método de pago (Yape / Plin / Efectivo) */
+/* Tarjetas táctiles a color para Método de Pago (4 opciones) */
 .selector-pago {
-  display: flex;
-  gap: 8px;
-  margin: 4px 0 14px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin: 6px 0 16px;
+}
+
+@media (min-width: 560px) {
+  .selector-pago {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .pago-op {
-  flex: 1;
   position: relative;
 }
 
@@ -923,25 +1048,59 @@ input:focus {
 
 .pago-op label {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 6px 8px;
-  border: 2px solid var(--borde-suave);
-  border-radius: 12px;
-  background: var(--superficie);
+  gap: 4px;
+  min-height: 64px;
+  padding: 10px 8px;
+  border: 2px solid #EAE0D6;
+  border-radius: 14px;
+  background: #FFFFFF;
   color: var(--color-texto);
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
 }
 
-.pago-op input:checked + label {
-  border-color: var(--color-primario);
-  background: var(--color-suave);
-  color: var(--color-primario);
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-primario) 22%, transparent);
+.pago-op .pago-ico {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.pago-op label:active { transform: scale(0.97); }
+
+/* Yape — morado */
+.pago-yape input:checked + label {
+  border-color: #742284;
+  background: #F8F0FA;
+  color: #742284;
+  box-shadow: 0 4px 12px rgba(116, 34, 132, 0.18);
+}
+
+/* Plin — turquesa */
+.pago-plin input:checked + label {
+  border-color: #00B8B0;
+  background: #ECFBF9;
+  color: #007A74;
+  box-shadow: 0 4px 12px rgba(0, 184, 176, 0.18);
+}
+
+/* Efectivo — verde esmeralda */
+.pago-efectivo input:checked + label {
+  border-color: #15803D;
+  background: #ECFDF3;
+  color: #15803D;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.18);
+}
+
+/* Tarjeta — azul */
+.pago-tarjeta input:checked + label {
+  border-color: #1D4ED8;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.18);
 }
 
 /* Destino del pedido: Caja (por defecto) / Cocina */
@@ -1420,10 +1579,150 @@ input:focus {
 /* ============================================================
    PANTALLAS MEDIANAS/GRANDES
    ============================================================ */
+/* ============================================================
+   RESEÑAS REALES EN D1 + FORMULARIO ANTI-SPAM
+   ============================================================ */
+.resenas-seccion {
+  margin-top: 28px;
+}
+
+.resenas-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.resenas-resumen {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.btn-dejar-resena {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 2px solid var(--color-primario);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--color-primario);
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-dejar-resena:active {
+  background: var(--color-primario);
+  color: #FFFFFF;
+}
+
+.form-resena {
+  background: #FFFBF7;
+  border: 1.5px solid var(--borde-suave);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.estrellas-picker {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.star-btn {
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  line-height: 1;
+  color: #D8CFC7;
+  cursor: pointer;
+  padding: 2px 4px;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.star-btn.on { color: var(--color-oro); }
+.star-btn:active { transform: scale(1.15); }
+
+.resena-input,
+.resena-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #E5D6C8;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: var(--color-texto);
+  font-family: inherit;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.resena-pie-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resena-contador {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.btn-enviar-resena {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-primario);
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-enviar-resena:disabled { opacity: 0.55; cursor: wait; }
+
+.resena-cooldown,
+.resena-vacio {
+  background: #FFFBF4;
+  border: 1px dashed var(--borde-suave);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.resena-msg {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #B00020;
+}
+
+.hp-oculto {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 @media (max-width: 420px) {
-  #local-nombre { font-size: 14.5px; }
-  #local-logo, #local-monograma { width: 36px; height: 36px; }
-  #badge-mesa { font-size: 15px; padding: 9px 13px; }
+  #encabezado { min-height: 74px; padding: 8px 12px; gap: 8px; }
+  #local-nombre { font-size: 17px; }
+  #local-subtitulo { font-size: 11px; }
+  #local-logo, #local-monograma { width: 56px; height: 56px; }
+  #badge-mesa { font-size: 13.5px; padding: 9px 12px; }
+  .nav-categorias { top: 74px; }
 }
 
 /* ============================================================

@@ -11,14 +11,17 @@
 </head>
 <body>
 
-  <!-- ENCABEZADO FIJO (sección 7): logo/nombre + MESA N + DEMO -->
+  <!-- ENCABEZADO FIJO PROTAGONISTA: logo grande + nombre/micro-línea + MESA N -->
   <header id="encabezado">
     <div id="local-info">
       <img id="local-logo" alt="Logo del local" hidden>
       <span id="local-monograma" aria-hidden="true"></span>
-      <h1 id="local-nombre"></h1>
+      <div class="local-textos">
+        <h1 id="local-nombre"></h1>
+        <span id="local-subtitulo">🔥 Al carbón · Pedido directo a tu mesa</span>
+      </div>
     </div>
-    <div id="badge-mesa" hidden>MESA <span id="mesa-numero"></span></div>
+    <div id="badge-mesa" hidden>📍 MESA <span id="mesa-numero"></span></div>
     <span id="etiqueta-demo" hidden>DEMO</span>
   </header>
 
@@ -56,15 +59,52 @@
       <!-- Navegación rápida sticky por categorías -->
       <nav id="nav-categorias" class="nav-categorias" aria-label="Categorías del menú" hidden></nav>
 
+      <!-- Barra de progreso visual del Bonus en la carta (visible cuando monto > 0) -->
+      <div id="lista-barra-recompensa" class="barra-recompensa-box" hidden>
+        <p id="lista-texto-recompensa"></p>
+        <div class="progreso-fondo"><div id="lista-progreso-barra" class="progreso-barra"></div></div>
+      </div>
+
       <div id="lista-menu"><!-- las tarjetas se renderizan por app.js desde los datos --></div>
 
-      <!-- Zona marketing (opcional): testimonios, club, ubicación -->
-      <div id="zona-marketing" hidden>
-
-        <div class="mk-seccion reveal" id="mk-testimonios" hidden>
-          <h3 class="mk-titulo">⭐ Lo que dice la gente</h3>
-          <div id="mk-testi-lista"></div>
+      <!-- Reseñas Reales en D1 (siempre disponible por local) -->
+      <section class="mk-seccion resenas-seccion" id="seccion-resenas">
+        <div class="resenas-head">
+          <div>
+            <h3 class="mk-titulo" style="margin:0 0 2px;">⭐ Opiniones reales</h3>
+            <p class="resenas-resumen" id="resenas-resumen">Cargando opiniones...</p>
+          </div>
+          <button type="button" id="btn-abrir-resena" class="btn-dejar-resena">✍️ Dejar mi opinión</button>
         </div>
+
+        <div id="resena-cooldown" class="resena-cooldown" hidden>
+          💛 ¡Gracias! Ya registraste tu opinión hace poco. Podrás volver a opinar después de 12 horas.
+        </div>
+
+        <form id="form-resena" class="form-resena" hidden>
+          <div class="estrellas-picker" role="radiogroup" aria-label="Calificación en estrellas">
+            <button type="button" class="star-btn on" data-star="1" aria-label="1 estrella">★</button>
+            <button type="button" class="star-btn on" data-star="2" aria-label="2 estrellas">★</button>
+            <button type="button" class="star-btn on" data-star="3" aria-label="3 estrellas">★</button>
+            <button type="button" class="star-btn on" data-star="4" aria-label="4 estrellas">★</button>
+            <button type="button" class="star-btn on" data-star="5" aria-label="5 estrellas">★</button>
+          </div>
+          <input type="text" id="resena-autor" class="resena-input" maxlength="40" placeholder="Tu nombre (opcional)">
+          <textarea id="resena-comentario" class="resena-textarea" rows="3" minlength="5" maxlength="180" placeholder="Cuéntanos qué tal estuvo el pollo, las cremas o la atención..." required></textarea>
+          <div class="resena-pie-form">
+            <span id="resena-contador" class="resena-contador">0/180</span>
+            <button type="submit" id="btn-enviar-resena" class="btn-enviar-resena">Publicar opinión</button>
+          </div>
+          <!-- Honeypot anti-bots invisible -->
+          <input type="text" name="website" id="resena-hp" class="hp-oculto" autocomplete="off" aria-hidden="true" tabindex="-1">
+          <p id="resena-msg" class="resena-msg" hidden></p>
+        </form>
+
+        <div id="resenas-lista"></div>
+      </section>
+
+      <!-- Zona marketing (opcional): club, ubicación -->
+      <div id="zona-marketing" hidden>
 
         <div class="mk-seccion reveal" id="mk-club" hidden>
           <div class="club-card">
@@ -104,16 +144,19 @@
 
     </section>
 
-    <!-- PANTALLA 2: CHECKOUT UNIFICADO (Carrito + Confirmación) -->
+    <!-- PANTALLA 2: CHECKOUT UNIFICADO (Carrito + Confirmación Sensorial) -->
     <section id="pantalla-carrito" class="pantalla" hidden>
-      <div class="checkout-cabecera">
-        <h2 class="titulo-pantalla">Tu pedido 🛒</h2>
-        <span id="checkout-mesa" class="resumen-mesa" hidden></span>
+      <div class="checkout-hero">
+        <div class="checkout-hero-info">
+          <span class="checkout-kicker">Último paso</span>
+          <h2 class="checkout-titulo">🔥 Confirma tu pedido</h2>
+        </div>
+        <span id="checkout-mesa" class="checkout-mesa-pill" hidden></span>
       </div>
       <div id="lineas-carrito"><!-- las líneas se renderizan por app.js --></div>
 
       <!-- Barra de Recompensa (v4.1): cuánto falta para el premio -->
-      <div id="barra-recompensa" hidden>
+      <div id="barra-recompensa" class="barra-recompensa-box" hidden>
         <p id="texto-recompensa"></p>
         <div class="progreso-fondo"><div id="progreso-barra" class="progreso-barra"></div></div>
       </div>
@@ -129,17 +172,21 @@
       <div id="checkout-detalles">
         <span class="etiqueta-campo" id="etiqueta-pago">¿Cómo vas a pagar?</span>
         <div id="selector-pago" class="selector-pago" role="radiogroup" aria-labelledby="etiqueta-pago">
-          <span class="pago-op">
+          <span class="pago-op pago-yape">
             <input type="radio" name="pago" id="pago-yape" value="Yape" checked>
-            <label for="pago-yape">💜 Yape</label>
+            <label for="pago-yape"><span class="pago-ico">💜</span><span>Yape</span></label>
           </span>
-          <span class="pago-op">
+          <span class="pago-op pago-plin">
             <input type="radio" name="pago" id="pago-plin" value="Plin">
-            <label for="pago-plin">💙 Plin</label>
+            <label for="pago-plin"><span class="pago-ico">💙</span><span>Plin</span></label>
           </span>
-          <span class="pago-op">
+          <span class="pago-op pago-efectivo">
             <input type="radio" name="pago" id="pago-efectivo" value="Efectivo">
-            <label for="pago-efectivo">💵 Efectivo</label>
+            <label for="pago-efectivo"><span class="pago-ico">💵</span><span>Efectivo</span></label>
+          </span>
+          <span class="pago-op pago-tarjeta">
+            <input type="radio" name="pago" id="pago-tarjeta" value="Tarjeta">
+            <label for="pago-tarjeta"><span class="pago-ico">💳</span><span>Tarjeta</span></label>
           </span>
         </div>
 
@@ -171,7 +218,8 @@
           <p class="aviso-destino" id="aviso-destino">Se abre WhatsApp con el pedido listo para enviar a caja. Tú presionas Enviar.</p>
         </div>
 
-        <button type="button" id="boton-enviar-whatsapp" class="boton-whatsapp">📲 Enviar pedido a Caja</button>
+        <button type="button" id="boton-enviar-whatsapp" class="boton-whatsapp">📲 Enviar pedido a cocina</button>
+        <p class="cta-micro">Se abrirá WhatsApp con tu pedido listo para enviar</p>
       </div>
 
       <button type="button" id="boton-volver-lista" class="boton-secundario">Seguir pidiendo</button>

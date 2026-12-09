@@ -230,8 +230,9 @@
     <!-- PANEL PRINCIPAL -->
     <section id="vista-panel" hidden>
       <nav class="tabs" role="tablist">
-        <button type="button" id="tab-btn-menu" class="tab-btn activa" role="tab" aria-selected="true">📋 Menú y WhatsApp</button>
+        <button type="button" id="tab-btn-menu" class="tab-btn activa" role="tab" aria-selected="true">📋 Menú</button>
         <button type="button" id="tab-btn-caja" class="tab-btn" role="tab" aria-selected="false">📊 Caja del Día</button>
+        <button type="button" id="tab-btn-resenas" class="tab-btn" role="tab" aria-selected="false">⭐ Reseñas</button>
         <button type="button" id="tab-btn-saas" class="tab-btn" role="tab" aria-selected="false" hidden>🏢 Super-Admin</button>
       </nav>
 
@@ -337,6 +338,18 @@
         <div id="caja-lista"></div>
       </div>
 
+      <!-- PESTAÑA: RESEÑAS DE CLIENTES (owner y superadmin) -->
+      <div id="panel-resenas" hidden>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+            <h2 style="margin:0;">⭐ Reseñas de Clientes</h2>
+            <button type="button" id="btn-refrescar-resenas" class="btn-refrescar">🔄 Actualizar</button>
+          </div>
+          <p id="admin-resenas-resumen" style="margin:0 0 12px;font-size:14px;font-weight:800;color:#6E5A50;">Cargando...</p>
+          <div id="admin-resenas-lista"></div>
+        </div>
+      </div>
+
       <!-- PESTAÑA 3: SUPER-ADMIN SAAS (solo role === "superadmin") -->
       <div id="panel-saas" hidden>
         <div class="card">
@@ -435,22 +448,28 @@
     tabActual = nombre;
     var esMenu = (nombre === "menu");
     var esCaja = (nombre === "caja");
+    var esResenas = (nombre === "resenas");
     var esSaas = (nombre === "saas");
 
     $("panel-menu").hidden = !esMenu;
     $("panel-caja").hidden = !esCaja;
+    $("panel-resenas").hidden = !esResenas;
     $("panel-saas").hidden = !esSaas;
     $("barra-guardar").hidden = !esMenu;
 
     $("tab-btn-menu").className = "tab-btn" + (esMenu ? " activa" : "");
     $("tab-btn-caja").className = "tab-btn" + (esCaja ? " activa" : "");
+    $("tab-btn-resenas").className = "tab-btn" + (esResenas ? " activa" : "");
     $("tab-btn-saas").className = "tab-btn" + (esSaas ? " activa" : "");
     $("tab-btn-menu").setAttribute("aria-selected", String(esMenu));
     $("tab-btn-caja").setAttribute("aria-selected", String(esCaja));
+    $("tab-btn-resenas").setAttribute("aria-selected", String(esResenas));
     $("tab-btn-saas").setAttribute("aria-selected", String(esSaas));
 
     if (esCaja) {
       cargarPedidosCaja();
+    } else if (esResenas) {
+      cargarResenasAdmin();
     } else if (esSaas) {
       cargarLocalesSaas();
     }
@@ -888,6 +907,119 @@
     $("btn-salir").hidden = false;
     cambiarTab(tabActual);
   }
+
+  // ---------- Moderación de Reseñas ----------
+  function cargarResenasAdmin() {
+    var resumen = $("admin-resenas-resumen");
+    if (resumen) resumen.textContent = "Cargando reseñas...";
+
+    return fetch("/api/admin/resenas?local=" + encodeURIComponent(LOCAL_ID), {
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
+      .then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, ok: r.ok, data: d }; });
+      })
+      .then(function (res) {
+        if (res.status === 401) {
+          mostrarToast("PIN inválido o expirado.", true);
+          $("btn-salir").click();
+          return;
+        }
+        if (!res.ok || !res.data.ok) {
+          mostrarToast((res.data && res.data.error) || "Error cargando reseñas", true);
+          return;
+        }
+        renderResenasAdmin(res.data);
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión al cargar reseñas", true);
+      });
+  }
+
+  function renderResenasAdmin(data) {
+    var resumen = $("admin-resenas-resumen");
+    var lista = $("admin-resenas-lista");
+    var resenas = Array.isArray(data.resenas) ? data.resenas : [];
+    var total = typeof data.total === "number" ? data.total : resenas.length;
+    var prom = typeof data.promedio === "number" ? data.promedio : 0;
+
+    resumen.textContent = total > 0
+      ? ("⭐ " + prom.toFixed(1) + " promedio · " + total + " reseña(s) activas (ventana máx. 30)")
+      : "Aún no hay reseñas publicadas para este local.";
+
+    lista.innerHTML = "";
+    resenas.forEach(function (r) {
+      var card = document.createElement("div");
+      card.className = "pedido-card";
+
+      var top = document.createElement("div");
+      top.className = "ped-top";
+
+      var meta = document.createElement("span");
+      meta.className = "ped-meta";
+      var est = Math.max(1, Math.min(5, Number(r.estrellas) || 5));
+      meta.textContent = "★★★★★".slice(0, est) + " · " + (r.autor || "Cliente verificado");
+
+      var fecha = document.createElement("span");
+      fecha.style.fontSize = "12px";
+      fecha.style.color = "#6E5A50";
+      fecha.style.fontWeight = "700";
+      fecha.textContent = String(r.created_at || "").slice(0, 16).replace("T", " ");
+
+      top.appendChild(meta);
+      top.appendChild(fecha);
+      card.appendChild(top);
+
+      var com = document.createElement("p");
+      com.className = "ped-detalle";
+      com.textContent = r.comentario || "";
+      card.appendChild(com);
+
+      var btnDel = document.createElement("button");
+      btnDel.type = "button";
+      btnDel.className = "btn-accion btn-anular";
+      btnDel.style.flex = "none";
+      btnDel.textContent = "🗑️ Eliminar";
+      btnDel.onclick = function () {
+        if (!window.confirm("¿Eliminar esta reseña permanentemente?")) return;
+        eliminarResenaAdmin(r.id);
+      };
+      card.appendChild(btnDel);
+
+      lista.appendChild(card);
+    });
+  }
+
+  function eliminarResenaAdmin(id) {
+    fetch("/api/admin/resenas?local=" + encodeURIComponent(LOCAL_ID) + "&id=" + encodeURIComponent(id), {
+      method: "DELETE",
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
+      .then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, ok: r.ok, data: d }; });
+      })
+      .then(function (res) {
+        if (res.status === 401) {
+          mostrarToast("PIN inválido o expirado.", true);
+          $("btn-salir").click();
+          return;
+        }
+        if (!res.ok || !res.data.ok) {
+          mostrarToast((res.data && res.data.error) || "No se pudo eliminar la reseña", true);
+          return;
+        }
+        mostrarToast("🗑️ Reseña eliminada");
+        cargarResenasAdmin();
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión", true);
+      });
+  }
+
+  $("tab-btn-resenas").addEventListener("click", function () { cambiarTab("resenas"); });
+  $("btn-refrescar-resenas").addEventListener("click", function () {
+    cargarResenasAdmin().then(function () { mostrarToast("✓ Reseñas actualizadas"); });
+  });
 
   // ---------- Super-Admin SaaS ----------
   function cargarLocalesSaas() {

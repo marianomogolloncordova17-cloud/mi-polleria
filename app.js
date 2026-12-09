@@ -125,7 +125,7 @@
         $("nota-pedido").value = datos.nota;
         $("contador-nota").textContent = datos.nota.length + "/80";
       }
-      if (datos.pago === "Yape" || datos.pago === "Plin" || datos.pago === "Efectivo") {
+      if (datos.pago === "Yape" || datos.pago === "Plin" || datos.pago === "Efectivo" || datos.pago === "Tarjeta") {
         metodoPago = datos.pago;
         var radioPago = $("pago-" + datos.pago.toLowerCase());
         if (radioPago) radioPago.checked = true;
@@ -515,12 +515,13 @@
   function actualizarBotonFlotante() {
     var boton = $("boton-ver-pedido");
     var cant = cantidadCarrito();
+    var totalCent = totalCarritoCentavos();
 
     boton.textContent =
       "Ver pedido (" +
       cant +
       ") — " +
-      formatearSoles(totalCarritoCentavos());
+      formatearSoles(totalCent);
 
     if (cant > 0 && !$("pantalla-lista").hidden) {
       boton.hidden = false;
@@ -528,6 +529,8 @@
     } else {
       boton.classList.remove("visible");
     }
+
+    renderRecompensa(totalCent, "lista-");
   }
 
   // ---------- Validación de vigencia de Promo Relámpago ----------
@@ -670,8 +673,9 @@
       nav.hidden = (categoriasVisibles <= 1);
     }
 
-    // Marketing opcional (v4): se rellena después del menú.
+    // Marketing opcional (v4) y Reseñas reales D1
     renderMarketing();
+    cargarResenasReales();
     observarReveals();
 
     mostrarPantalla("pantalla-lista");
@@ -960,17 +964,20 @@
     barra.hidden = false;
 
     if (totalCentavos >= meta) {
-      texto.textContent = "🎉 ¡Felicidades! Has ganado: " + premio;
+      texto.textContent = "🎁 ¡Bonus desbloqueado! " + premio + " — Incluido gratis en tu pedido";
       progreso.style.width = "100%";
       progreso.classList.add("completa");
+      barra.classList.add("desbloqueada");
     } else {
       texto.textContent =
         "Te faltan " +
         formatearSoles(meta - totalCentavos) +
-        " para llevarte: " +
-        premio;
+        " para desbloquear tu bonus gratis (" +
+        premio +
+        ")";
       progreso.style.width = pct + "%";
       progreso.classList.remove("completa");
+      barra.classList.remove("desbloqueada");
     }
   }
 
@@ -1044,13 +1051,8 @@
   function actualizarTextoBotonWhatsApp() {
     var boton = $("boton-enviar-whatsapp");
     if (!boton) return;
-    var destinoTxt = (destinoWhatsApp === "cocina" && LOCAL && LOCAL.whatsappCocina)
-      ? "Cocina"
-      : "Caja";
     boton.textContent =
-      "📲 Enviar pedido a " +
-      destinoTxt +
-      " — " +
+      "📲 Enviar pedido a cocina — " +
       formatearSoles(totalCarritoCentavos());
   }
 
@@ -1064,7 +1066,7 @@
 
     if (mesaEl) {
       if (mesaActual !== null) {
-        mesaEl.textContent = "📌 MESA " + mesaActual;
+        mesaEl.textContent = "📍 MESA " + mesaActual;
         mesaEl.hidden = false;
       } else {
         mesaEl.hidden = true;
@@ -1401,7 +1403,7 @@
       });
     }
 
-    ["pago-yape", "pago-plin", "pago-efectivo"].forEach(function (id) {
+    ["pago-yape", "pago-plin", "pago-efectivo", "pago-tarjeta"].forEach(function (id) {
       var radio = $(id);
       if (radio) {
         radio.addEventListener("change", function () {
@@ -1410,6 +1412,8 @@
         });
       }
     });
+
+    inicializarFormularioResenas();
 
     $("boton-enviar-whatsapp").addEventListener(
       "click",
@@ -1520,52 +1524,6 @@
       $("promo-dia").hidden = true;
     }
 
-    // --- Testimonios ---
-    if (mk.testimonios && mk.testimonios.length > 0) {
-      var lista = $("mk-testi-lista");
-      lista.innerHTML = "";
-
-      mk.testimonios.forEach(function (t) {
-        var card = document.createElement("div");
-        card.className = "testi-card";
-
-        var estrellas = document.createElement("div");
-        estrellas.className = "testi-estrellas";
-        estrellas.textContent = "★★★★★".slice(0, t.estrellas || 5);
-        estrellas.setAttribute("aria-label", (t.estrellas || 5) + " de 5 estrellas");
-        card.appendChild(estrellas);
-
-        var texto = document.createElement("p");
-        texto.className = "testi-texto";
-        texto.textContent = "“" + (t.texto || "") + "”";
-        card.appendChild(texto);
-
-        var pie = document.createElement("div");
-        pie.className = "testi-pie";
-
-        var avatar = document.createElement("span");
-        avatar.className = "testi-avatar";
-        avatar.textContent = (t.nombre || "?").charAt(0).toUpperCase();
-        pie.appendChild(avatar);
-
-        var quien = document.createElement("span");
-        quien.innerHTML = "<span class='testi-nombre'></span><br><span class='testi-zona'></span>";
-        quien.querySelector(".testi-nombre").textContent = t.nombre || "";
-        quien.querySelector(".testi-zona").textContent = t.zona || "";
-        pie.appendChild(quien);
-
-        var verificado = document.createElement("span");
-        verificado.className = "testi-verificado";
-        verificado.textContent = "✓ Pedido verificado";
-        pie.appendChild(verificado);
-
-        card.appendChild(pie);
-        lista.appendChild(card);
-      });
-
-      $("mk-testimonios").hidden = false;
-    }
-
     // --- Club ---
     if (mk.club && mk.club.activo) {
       $("club-titulo").textContent = mk.club.titulo || "Club de la casa 🐔";
@@ -1661,12 +1619,241 @@
     // invisible. Si al menos una sección tiene contenido, el
     // contenedor se muestra.
     if (
-      !$("mk-testimonios").hidden ||
       !$("mk-club").hidden ||
       !$("mk-ubicacion").hidden
     ) {
       $("zona-marketing").hidden = false;
     }
+  }
+
+  // ============================================================
+  // RESEÑAS REALES EN D1 (/api/resenas) + COOLDOWN 12H
+  // ============================================================
+
+  var estrellasSeleccionadas = 5;
+  var COOLDOWN_RESENA_MS = 12 * 60 * 60 * 1000;
+
+  function claveCooldownResena() {
+    var loc = (LOCAL && LOCAL.id) ? LOCAL.id : (leerParametros().local || "demo");
+    return "resena_last_" + String(loc).toLowerCase();
+  }
+
+  function estaEnCooldownResena() {
+    try {
+      var ts = Number(window.localStorage.getItem(claveCooldownResena()));
+      return Number.isFinite(ts) && (Date.now() - ts) < COOLDOWN_RESENA_MS;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function formatearFechaCorta(isoStr) {
+    if (!isoStr) return "";
+    var t = Date.parse(isoStr);
+    if (isNaN(t)) return String(isoStr).slice(0, 10);
+    var diffDias = Math.floor((Date.now() - t) / 86400000);
+    if (diffDias <= 0) return "Hoy";
+    if (diffDias === 1) return "Ayer";
+    if (diffDias < 7) return "Hace " + diffDias + " días";
+    return String(isoStr).slice(0, 10);
+  }
+
+  function inicialesAutor(nombre) {
+    var partes = String(nombre || "C").trim().split(/\s+/);
+    if (partes.length >= 2) {
+      return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+    }
+    return partes[0].slice(0, 2).toUpperCase() || "CL";
+  }
+
+  function renderResenasReales(data) {
+    var resumenEl = $("resenas-resumen");
+    var listaEl = $("resenas-lista");
+    if (!resumenEl || !listaEl) return;
+
+    var resenas = (data && Array.isArray(data.resenas)) ? data.resenas : [];
+    var total = (data && typeof data.total === "number") ? data.total : resenas.length;
+    var promedio = (data && typeof data.promedio === "number") ? data.promedio : 0;
+
+    if (total === 0) {
+      resumenEl.textContent = "Aún sin opiniones · ¡Sé el primero!";
+      listaEl.innerHTML = "<div class='resena-vacio'>Todavía no hay opiniones registradas. Cuéntanos qué te pareció tu pedido.</div>";
+      return;
+    }
+
+    resumenEl.textContent = "⭐ " + promedio.toFixed(1) + " · " + total + (total === 1 ? " opinión" : " opiniones");
+    listaEl.innerHTML = "";
+
+    resenas.forEach(function (r) {
+      var card = document.createElement("div");
+      card.className = "testi-card";
+
+      var est = Math.max(1, Math.min(5, Number(r.estrellas) || 5));
+      var estrellas = document.createElement("div");
+      estrellas.className = "testi-estrellas";
+      estrellas.textContent = "★★★★★".slice(0, est) + "☆☆☆☆☆".slice(0, 5 - est);
+      estrellas.setAttribute("aria-label", est + " de 5 estrellas");
+      card.appendChild(estrellas);
+
+      var texto = document.createElement("p");
+      texto.className = "testi-texto";
+      texto.textContent = "“" + (r.comentario || "") + "”";
+      card.appendChild(texto);
+
+      var pie = document.createElement("div");
+      pie.className = "testi-pie";
+
+      var avatar = document.createElement("span");
+      avatar.className = "testi-avatar";
+      avatar.textContent = inicialesAutor(r.autor);
+      pie.appendChild(avatar);
+
+      var quien = document.createElement("span");
+      var spNom = document.createElement("span");
+      spNom.className = "testi-nombre";
+      spNom.textContent = r.autor || "Cliente verificado";
+      var spFecha = document.createElement("span");
+      spFecha.className = "testi-zona";
+      spFecha.textContent = formatearFechaCorta(r.created_at);
+      quien.appendChild(spNom);
+      quien.appendChild(document.createElement("br"));
+      quien.appendChild(spFecha);
+      pie.appendChild(quien);
+
+      card.appendChild(pie);
+      listaEl.appendChild(card);
+    });
+  }
+
+  function cargarResenasReales(fresh) {
+    var seccion = $("seccion-resenas");
+    if (!seccion) return;
+
+    var esWeb = window.location.protocol === "http:" || window.location.protocol === "https:";
+    if (!esWeb || typeof window.fetch !== "function") {
+      renderResenasReales({ total: 0, promedio: 0, resenas: [] });
+      return;
+    }
+
+    var localId = (LOCAL && LOCAL.id) ? LOCAL.id : (leerParametros().local || "demo");
+    var url = "/api/resenas?local=" + encodeURIComponent(localId) + (fresh ? "&fresh=1" : "");
+
+    window.fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        renderResenasReales(data);
+      })
+      .catch(function () {
+        renderResenasReales({ total: 0, promedio: 0, resenas: [] });
+      });
+  }
+
+  function pintarEstrellasPicker(valor) {
+    estrellasSeleccionadas = valor;
+    var botones = document.querySelectorAll(".star-btn");
+    botones.forEach(function (b) {
+      var n = Number(b.getAttribute("data-star"));
+      if (n <= valor) b.classList.add("on");
+      else b.classList.remove("on");
+    });
+  }
+
+  function inicializarFormularioResenas() {
+    var btnAbrir = $("btn-abrir-resena");
+    var form = $("form-resena");
+    var cooldownEl = $("resena-cooldown");
+    var txtArea = $("resena-comentario");
+    var contador = $("resena-contador");
+    var msgEl = $("resena-msg");
+
+    if (!btnAbrir || !form) return;
+
+    btnAbrir.addEventListener("click", function () {
+      if (estaEnCooldownResena()) {
+        cooldownEl.hidden = false;
+        form.hidden = true;
+        return;
+      }
+      cooldownEl.hidden = true;
+      form.hidden = !form.hidden;
+    });
+
+    document.querySelectorAll(".star-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        pintarEstrellasPicker(Number(btn.getAttribute("data-star")) || 5);
+      });
+    });
+
+    if (txtArea && contador) {
+      txtArea.addEventListener("input", function () {
+        contador.textContent = txtArea.value.length + "/180";
+      });
+    }
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (estaEnCooldownResena()) {
+        cooldownEl.hidden = false;
+        form.hidden = true;
+        return;
+      }
+
+      var comentario = txtArea ? txtArea.value.trim() : "";
+      if (comentario.length < 5) {
+        msgEl.textContent = "Escribe al menos 5 caracteres para publicar tu opinión.";
+        msgEl.hidden = false;
+        return;
+      }
+
+      var btnEnviar = $("btn-enviar-resena");
+      btnEnviar.disabled = true;
+      msgEl.hidden = true;
+
+      var localId = (LOCAL && LOCAL.id) ? LOCAL.id : (leerParametros().local || "demo");
+      var payload = {
+        local: localId,
+        estrellas: estrellasSeleccionadas,
+        autor: $("resena-autor") ? $("resena-autor").value.trim() : "",
+        comentario: comentario,
+        website: $("resena-hp") ? $("resena-hp").value : ""
+      };
+
+      window.fetch("/api/resenas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      })
+        .then(function (r) {
+          return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+        })
+        .then(function (res) {
+          if (!res.ok || !res.data.ok) {
+            msgEl.textContent = (res.data && res.data.error) || "No se pudo publicar tu opinión.";
+            msgEl.hidden = false;
+            return;
+          }
+          try {
+            window.localStorage.setItem(claveCooldownResena(), String(Date.now()));
+          } catch (err) {}
+          form.reset();
+          if (contador) contador.textContent = "0/180";
+          pintarEstrellasPicker(5);
+          form.hidden = true;
+          cooldownEl.hidden = false;
+          mostrarToast("⭐ ¡Gracias por tu opinión!");
+          cargarResenasReales(true);
+        })
+        .catch(function () {
+          msgEl.textContent = "Error de conexión. Intenta nuevamente.";
+          msgEl.hidden = false;
+        })
+        .finally(function () {
+          btnEnviar.disabled = false;
+        });
+    });
   }
 
   function buscarItem(itemId) {

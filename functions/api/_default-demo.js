@@ -13,7 +13,7 @@ export const DEFAULT_DEMO_CATALOGO = {
     kicker: "Carta digital · Pide desde tu mesa",
     eslogan: "El auténtico pollo *a la brasa* de La Cruz",
     subeslogan: "Brasa de leña, receta de la casa. Arma tu pedido abajo y envíalo por WhatsApp. Tu pedido estará listo en minutos.",
-    chips: ["⭐ 4.9 (500 reseñas)", "🔥 Brasa de leña", "🐓 Marinado 12 h"],
+    chips: ["🔥 Brasa de leña", "🐓 Marinado 12 h", "🍗 Recién salido del horno"],
     promoDia: {
       activa: true,
       diasActivos: [4, 5, 6, 0],
@@ -28,10 +28,6 @@ export const DEFAULT_DEMO_CATALOGO = {
       meta: 45,
       premio: "Vaso de Chicha Morada o Maracuyá helado"
     },
-    testimonios: [
-      { nombre: "Carlos T.", zona: "Pescador del Puerto", texto: "Llegar del muelle y encontrar la chicha helada no tiene precio. Rapidísimo.", estrellas: 5 },
-      { nombre: "Familia Mendoza", zona: "Mesa 4", texto: "El Banquete del Patrón nos rindió para toda la familia. Excelente sazón.", estrellas: 5 }
-    ],
     club: { activo: true, titulo: "Club del Pescador 🐓", texto: "Por cada 10 pollos, el 11° es gratis. Pregunta en caja por tu tarjeta.", sellos: 10, sellosLlenos: 7 },
     direccion: "Av. Principal s/n, La Cruz — Tumbes",
     referencia: "A pocas cuadras del muelle.",
