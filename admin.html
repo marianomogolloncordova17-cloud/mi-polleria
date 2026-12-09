@@ -535,8 +535,8 @@
       return;
     }
 
-    // Mostrar los pedidos más recientes primero
-    var ordenados = pedidosCaja.slice().reverse();
+    // Los pedidos ya vienen ordenados del más reciente al más antiguo (ORDER BY created_at DESC)
+    var ordenados = pedidosCaja.slice();
     ordenados.forEach(function (p) {
       var card = document.createElement("div");
       card.className = "pedido-card " + (p.estado || "pendiente");

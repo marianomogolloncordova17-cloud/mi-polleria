@@ -1,6 +1,11 @@
-import { getLimaDateYYYYMMDD, getLimaTimeHHMM, jsonResponse, sanitizeLocalId } from "./_utils.js";
+import {
+  getLimaDateYYYYMMDD,
+  getLimaTimeHHMM,
+  getLimaTimeISO,
+  jsonResponse,
+  sanitizeLocalId
+} from "./_utils.js";
 
-const TTL_90_DIAS = 7776000;
 const METODOS_VALIDOS = ["Yape", "Plin", "Efectivo", "Tarjeta", "Por confirmar"];
 
 function normalizarMetodoPago(valor) {
@@ -21,9 +26,9 @@ function generarIdCorto() {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  if (!env || !env.CATALOGO_KV) {
+  if (!env || !env.PEDIDOS_DB) {
     return jsonResponse(
-      { error: "Namespace KV CATALOGO_KV no vinculado." },
+      { error: "Base de datos D1 PEDIDOS_DB no vinculada." },
       500
     );
   }
@@ -72,35 +77,50 @@ export async function onRequestPost(context) {
     ? `MESA ${rawMesa}`
     : String(rawMesa || "Sin especificar").trim().slice(0, 32);
 
-  const metodoPago = normalizarMetodoPago(payload.metodoPago);
+  const metodoNorm = normalizarMetodoPago(payload.metodoPago);
+  const metodoPago = METODOS_VALIDOS.includes(metodoNorm) ? metodoNorm : "Por confirmar";
   const nota = typeof payload.nota === "string" ? payload.nota.trim().slice(0, 120) : "";
   const bonus = typeof payload.bonus === "string" ? payload.bonus.trim().slice(0, 160) : "";
 
   const nowMs = Date.now();
   const fecha = getLimaDateYYYYMMDD(nowMs);
   const hora = getLimaTimeHHMM(nowMs);
+  const createdAt = getLimaTimeISO(nowMs);
+  const totalRedondeado = Number(total.toFixed(2));
+  const id = generarIdCorto();
+
+  await env.PEDIDOS_DB.prepare(
+    `INSERT INTO pedidos (
+      id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`
+  )
+    .bind(
+      id,
+      localId,
+      fecha,
+      hora,
+      mesa,
+      detalle,
+      nota,
+      bonus,
+      metodoPago,
+      totalRedondeado,
+      createdAt
+    )
+    .run();
 
   const pedido = {
-    id: generarIdCorto(),
+    id,
     local: localId,
     hora,
     mesa,
     detalle,
     nota,
     bonus,
-    metodoPago: METODOS_VALIDOS.includes(metodoPago) ? metodoPago : "Por confirmar",
-    total: Number(total.toFixed(2)),
+    metodoPago,
+    total: totalRedondeado,
     estado: "pendiente"
   };
-
-  const kvKey = `pedidos:${localId}:${fecha}`;
-  const existentes = await env.CATALOGO_KV.get(kvKey, "json");
-  const lista = Array.isArray(existentes) ? existentes : [];
-  lista.push(pedido);
-
-  await env.CATALOGO_KV.put(kvKey, JSON.stringify(lista), {
-    expirationTtl: TTL_90_DIAS
-  });
 
   return jsonResponse({ ok: true, local: localId, fecha, pedido }, 201, {
     "Cache-Control": "no-store"
