@@ -1275,6 +1275,52 @@
     return lineas.join("\n");
   }
 
+  function registrarPedidoSilencioso() {
+    var esWeb = window.location.protocol === "http:" || window.location.protocol === "https:";
+    if (!esWeb || typeof window.fetch !== "function") {
+      return;
+    }
+
+    try {
+      var totalCentavos = totalCarritoCentavos();
+      var notaEl = $("nota-pedido");
+      var nota = notaEl ? notaEl.value.trim() : "";
+      var bonus = "";
+
+      if (LOCAL.marketing && LOCAL.marketing.recompensa) {
+        var meta = LOCAL.marketing.recompensa.meta * 100;
+        if (totalCentavos >= meta) {
+          bonus = LOCAL.marketing.recompensa.premio || "";
+        }
+      }
+
+      var payload = {
+        mesa: mesaActual !== null ? ("MESA " + mesaActual) : "Sin mesa",
+        items: carrito.map(function (l) {
+          return {
+            nombre: l.nombre,
+            cantidad: l.cantidad,
+            opcionesLabel: l.opcionesLabel || "",
+            subtotal: Number(((l.precioCentavos * l.cantidad) / 100).toFixed(2))
+          };
+        }),
+        nota: nota,
+        bonus: bonus,
+        metodoPago: metodoPago,
+        total: Number((totalCentavos / 100).toFixed(2))
+      };
+
+      window.fetch("/api/pedidos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {
+      // No bloquear nunca la apertura de WhatsApp
+    }
+  }
+
   function enviarWhatsApp() {
     var mensaje = generarMensajeWhatsApp();
     var codificado = encodeURIComponent(mensaje);
@@ -1307,6 +1353,9 @@
         "&text=" +
         codificado;
     }
+
+    // Registro silencioso en KV sin bloquear la apertura de WhatsApp
+    registrarPedidoSilencioso();
 
     // El cliente presiona Enviar manualmente.
     window.location.href = url;

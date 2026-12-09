@@ -1,29 +1,10 @@
-import { getLimaTimeISO, jsonResponse } from "../_utils.js";
+import { getLimaTimeISO, jsonResponse, verifyAdminRequest } from "../_utils.js";
 
 export async function onRequestPut(context) {
   const { request, env } = context;
 
-  if (!env || !env.ADMIN_PIN) {
-    return jsonResponse(
-      { error: "Variable de entorno ADMIN_PIN no configurada en Cloudflare Pages." },
-      500
-    );
-  }
-
-  if (!env.CATALOGO_KV) {
-    return jsonResponse(
-      { error: "Namespace KV CATALOGO_KV no vinculado en Cloudflare Pages." },
-      500
-    );
-  }
-
-  const authHeader = request.headers.get("Authorization") || "";
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  const pinRecibido = match ? match[1].trim() : "";
-
-  if (!pinRecibido || pinRecibido !== String(env.ADMIN_PIN).trim()) {
-    return jsonResponse({ error: "PIN de administrador incorrecto." }, 401);
-  }
+  const authError = verifyAdminRequest(request, env);
+  if (authError) return authError;
 
   let payload;
   try {

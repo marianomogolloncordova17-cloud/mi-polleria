@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Panel Admin — Pollería Las Brasas</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   [hidden] { display: none !important; }
@@ -19,12 +20,26 @@
     background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
     color: #FFF; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 16px 12px; }
+  main { max-width: 680px; margin: 0 auto; padding: 14px 12px; }
   .card {
     background: #FFF; border: 1px solid #F0E0D0; border-radius: 16px;
     padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(120,40,20,0.06);
   }
   .card h2 { margin: 0 0 12px; font-size: 18px; color: #C8102E; }
+
+  /* Tabs superiores */
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;
+    background: #F4E7DA; padding: 5px; border-radius: 14px;
+  }
+  .tab-btn {
+    min-height: 44px; border: none; border-radius: 10px; background: transparent;
+    color: #5C473C; font-size: 14px; font-weight: 800; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn.activa {
+    background: #FFF; color: #C8102E; box-shadow: 0 2px 8px rgba(120,40,20,0.12);
+  }
 
   /* Login PIN */
   .login-box { max-width: 380px; margin: 40px auto; text-align: center; }
@@ -85,13 +100,77 @@
     border-radius: 10px; font-size: 15px; font-weight: 800; text-align: right;
   }
 
+  /* Caja del Día */
+  .caja-filtros { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .caja-filtros input[type="date"] {
+    flex: 1; min-height: 44px; padding: 6px 10px; border: 1.5px solid #E2CEBE;
+    border-radius: 10px; font-size: 15px; font-weight: 700; background: #FFF;
+  }
+  .btn-refrescar {
+    min-height: 44px; padding: 0 16px; border: 2px solid #C8102E; border-radius: 10px;
+    background: #FFF; color: #C8102E; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+
+  .resumen-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .res-card {
+    background: #FFF8F0; border: 1px solid #F0E0D0; border-radius: 12px; padding: 10px 12px;
+  }
+  .res-card.total {
+    grid-column: 1 / -1; background: linear-gradient(135deg, #173B22, #128C7E); color: #FFF; border: none;
+  }
+  .res-card small { display: block; font-size: 11.5px; font-weight: 700; opacity: 0.85; text-transform: uppercase; }
+  .res-card strong { font-size: 20px; font-weight: 800; }
+
+  .btn-excel {
+    width: 100%; min-height: 50px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, #1D6F42, #0B7A3B); color: #FFF;
+    font-size: 15.5px; font-weight: 800; cursor: pointer; margin-bottom: 14px;
+    box-shadow: 0 5px 14px rgba(11, 122, 59, 0.28);
+  }
+
+  .pedido-card {
+    background: #FFF; border: 1.5px solid #F0E0D0; border-radius: 14px;
+    padding: 13px; margin-bottom: 10px;
+  }
+  .pedido-card.pendiente { border-color: #FFB703; background: #FFFDF6; }
+  .pedido-card.confirmado { border-color: #9EE2B5; }
+  .pedido-card.anulado { opacity: 0.6; background: #FAF6F4; }
+
+  .ped-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .ped-meta { font-weight: 800; font-size: 15px; }
+  .ped-total { font-weight: 800; font-size: 17px; color: #C8102E; }
+  .ped-estado {
+    display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 9px;
+    border-radius: 999px; text-transform: uppercase; margin-left: 6px;
+  }
+  .ped-estado.pendiente { background: #FFF0C2; color: #8A5200; }
+  .ped-estado.confirmado { background: #E4F8EA; color: #0B7A3B; }
+  .ped-estado.anulado { background: #FDECEC; color: #B00020; }
+
+  .ped-detalle { font-size: 13.5px; color: #333; margin: 0 0 6px; line-height: 1.4; }
+  .ped-extra { font-size: 12.5px; color: #6E5A50; margin: 0 0 8px; font-weight: 700; }
+
+  .ped-controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .ped-pago {
+    min-height: 44px; padding: 6px 10px; border: 1.5px solid #D8C4B4; border-radius: 10px;
+    font-size: 14px; font-weight: 800; background: #FFF; flex: 1 1 110px;
+  }
+  .btn-accion {
+    min-height: 44px; padding: 8px 14px; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 800; cursor: pointer; flex: 1 1 100px;
+  }
+  .btn-ok { background: #E4F8EA; color: #0B7A3B; border: 1.5px solid #7BD39A; }
+  .btn-anular { background: #FDECEC; color: #B00020; border: 1.5px solid #F3B3B3; }
+
   /* Barra fija inferior */
   .barra-guardar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     background: rgba(255, 248, 240, 0.96); backdrop-filter: blur(8px);
     border-top: 1px solid #E8D5C4; padding: 10px 14px;
   }
-  .barra-inner { max-width: 640px; margin: 0 auto; }
+  .barra-inner { max-width: 680px; margin: 0 auto; }
   .btn-guardar {
     width: 100%; min-height: 52px; border: none; border-radius: 14px;
     background: linear-gradient(135deg, #25D366, #128C7E); color: #FFF;
@@ -104,7 +183,7 @@
     position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
     z-index: 100; padding: 10px 18px; border-radius: 999px;
     font-size: 14px; font-weight: 800; color: #FFF; background: #173B22;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25); text-align: center; max-width: 92vw;
   }
   .toast.err { background: #B00020; }
 </style>
@@ -119,7 +198,7 @@
     <!-- LOGIN PIN -->
     <section id="vista-login" class="card login-box">
       <h2>Acceso Rápido</h2>
-      <p style="font-size:14px;color:#6E5A50;margin:0 0 8px;">Ingresa tu PIN de administrador para encender promos o actualizar precios.</p>
+      <p style="font-size:14px;color:#6E5A50;margin:0 0 8px;">Ingresa tu PIN de administrador para gestionar menú, caja y cierres.</p>
       <input type="password" id="input-pin" class="pin-input" inputmode="numeric" placeholder="••••" autocomplete="current-password">
       <button type="button" id="btn-entrar" class="btn-primario">Ingresar</button>
       <p id="login-error" style="color:#B00020;font-size:13px;font-weight:700;margin-top:10px;" hidden></p>
@@ -127,57 +206,103 @@
 
     <!-- PANEL PRINCIPAL -->
     <section id="vista-panel" hidden>
-      <div class="card">
-        <h2>📲 WhatsApp de Pedidos</h2>
-        <div class="campo">
-          <label for="whatsapp-caja">Número principal receptor de pedidos</label>
-          <input type="tel" id="whatsapp-caja" inputmode="numeric" placeholder="51929280327" maxlength="20">
-          <p style="font-size:12.5px;color:#6E5A50;margin:6px 0 0;">Formato internacional sin +, ej. 51929280327</p>
+      <nav class="tabs" role="tablist">
+        <button type="button" id="tab-btn-menu" class="tab-btn activa" role="tab" aria-selected="true">📋 Menú y WhatsApp</button>
+        <button type="button" id="tab-btn-caja" class="tab-btn" role="tab" aria-selected="false">📊 Caja del Día</button>
+      </nav>
+
+      <!-- PESTAÑA 1: MENÚ Y WHATSAPP -->
+      <div id="panel-menu">
+        <div class="card">
+          <h2>📲 WhatsApp de Pedidos</h2>
+          <div class="campo">
+            <label for="whatsapp-caja">Número principal receptor de pedidos</label>
+            <input type="tel" id="whatsapp-caja" inputmode="numeric" placeholder="51929280327" maxlength="20">
+            <p style="font-size:12.5px;color:#6E5A50;margin:6px 0 0;">Formato internacional sin +, ej. 51929280327</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>⚡ Promo Relámpago</h2>
+          <div class="fila-switch">
+            <div>
+              <strong id="promo-estado-txt">Activa</strong>
+              <div style="font-size:12.5px;color:#6E5A50;">Muestra el banner y el ítem promocional</div>
+            </div>
+            <label class="switch" aria-label="Encender o apagar Promo Relámpago">
+              <input type="checkbox" id="promo-activa">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <label style="font-size:12px;font-weight:800;color:#6E5A50;">Días activos:</label>
+          <div class="dias-grid" id="promo-dias"></div>
+
+          <div class="campos-grid">
+            <div class="campo">
+              <label for="promo-hora">Hora fin</label>
+              <select id="promo-hora">
+                <option value="18">18:00</option>
+                <option value="19">19:00</option>
+                <option value="20">20:00</option>
+                <option value="21">21:00</option>
+                <option value="22">22:00</option>
+                <option value="23">23:00</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="promo-precio">Precio (S/)</label>
+              <input type="number" id="promo-precio" min="1" step="0.5">
+            </div>
+            <div class="campo">
+              <label for="promo-antes">Antes (S/)</label>
+              <input type="number" id="promo-antes" min="1" step="0.5">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🍗 Disponibilidad y Precios</h2>
+          <div id="lista-carta"></div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>⚡ Promo Relámpago</h2>
-        <div class="fila-switch">
-          <div>
-            <strong id="promo-estado-txt">Activa</strong>
-            <div style="font-size:12.5px;color:#6E5A50;">Muestra el banner y el ítem promocional</div>
+      <!-- PESTAÑA 2: CAJA DEL DÍA -->
+      <div id="panel-caja" hidden>
+        <div class="card">
+          <h2>📊 Resumen de Caja</h2>
+          <div class="caja-filtros">
+            <input type="date" id="caja-fecha" aria-label="Fecha de cierre">
+            <button type="button" id="btn-refrescar-caja" class="btn-refrescar">🔄 Actualizar</button>
           </div>
-          <label class="switch" aria-label="Encender o apagar Promo Relámpago">
-            <input type="checkbox" id="promo-activa">
-            <span class="slider"></span>
-          </label>
+
+          <div class="resumen-grid">
+            <div class="res-card total">
+              <small>Total del Día (Confirmados)</small>
+              <strong id="res-total">S/ 0.00</strong>
+            </div>
+            <div class="res-card">
+              <small>💜 Yape</small>
+              <strong id="res-yape">S/ 0.00</strong>
+            </div>
+            <div class="res-card">
+              <small>💙 Plin</small>
+              <strong id="res-plin">S/ 0.00</strong>
+            </div>
+            <div class="res-card">
+              <small>💵 Efectivo</small>
+              <strong id="res-efectivo">S/ 0.00</strong>
+            </div>
+            <div class="res-card">
+              <small>⏳ Pendientes</small>
+              <strong id="res-pendientes">0</strong>
+            </div>
+          </div>
+
+          <button type="button" id="btn-descargar-excel" class="btn-excel">📥 Descargar Cierre Excel (.xlsx)</button>
         </div>
 
-        <label style="font-size:12px;font-weight:800;color:#6E5A50;">Días activos:</label>
-        <div class="dias-grid" id="promo-dias"></div>
-
-        <div class="campos-grid">
-          <div class="campo">
-            <label for="promo-hora">Hora fin</label>
-            <select id="promo-hora">
-              <option value="18">18:00</option>
-              <option value="19">19:00</option>
-              <option value="20">20:00</option>
-              <option value="21">21:00</option>
-              <option value="22">22:00</option>
-              <option value="23">23:00</option>
-            </select>
-          </div>
-          <div class="campo">
-            <label for="promo-precio">Precio (S/)</label>
-            <input type="number" id="promo-precio" min="1" step="0.5">
-          </div>
-          <div class="campo">
-            <label for="promo-antes">Antes (S/)</label>
-            <input type="number" id="promo-antes" min="1" step="0.5">
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>🍗 Disponibilidad y Precios</h2>
-        <div id="lista-carta"></div>
+        <div id="caja-lista"></div>
       </div>
     </section>
   </main>
@@ -207,8 +332,16 @@
   var LOCAL_ID = new URLSearchParams(window.location.search).get("local") || "demo";
   var adminPin = "";
   var catalogo = null;
+  var pedidosCaja = [];
+  var tabActual = "menu";
 
   function $(id) { return document.getElementById(id); }
+
+  function hoyLima() {
+    var d = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
+  }
 
   function mostrarToast(msg, esError) {
     var t = $("toast");
@@ -219,6 +352,23 @@
     t._timer = setTimeout(function () { t.hidden = true; }, 2600);
   }
 
+  function cambiarTab(nombre) {
+    tabActual = nombre;
+    var esMenu = (nombre === "menu");
+    $("panel-menu").hidden = !esMenu;
+    $("panel-caja").hidden = esMenu;
+    $("barra-guardar").hidden = !esMenu;
+
+    $("tab-btn-menu").className = "tab-btn" + (esMenu ? " activa" : "");
+    $("tab-btn-caja").className = "tab-btn" + (!esMenu ? " activa" : "");
+    $("tab-btn-menu").setAttribute("aria-selected", String(esMenu));
+    $("tab-btn-caja").setAttribute("aria-selected", String(!esMenu));
+
+    if (!esMenu) {
+      cargarPedidosCaja();
+    }
+  }
+
   function cargarCatalogo() {
     return fetch("/api/catalogo?local=" + encodeURIComponent(LOCAL_ID) + "&fresh=1")
       .then(function (r) {
@@ -227,20 +377,284 @@
       })
       .then(function (data) {
         catalogo = data.catalogo;
-        renderPanel();
       });
+  }
+
+  function cargarPedidosCaja() {
+    var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
+    if ($("caja-fecha") && !$("caja-fecha").value) {
+      $("caja-fecha").value = fecha;
+    }
+
+    return fetch("/api/admin/pedidos?fecha=" + encodeURIComponent(fecha), {
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
+      .then(function (r) {
+        if (r.status === 401) {
+          throw new Error("PIN incorrecto");
+        }
+        if (!r.ok) {
+          throw new Error("Error cargando caja (" + r.status + ")");
+        }
+        return r.json();
+      })
+      .then(function (data) {
+        pedidosCaja = Array.isArray(data.pedidos) ? data.pedidos : [];
+        renderCaja();
+      });
+  }
+
+  function actualizarBadgeCaja() {
+    var pendientes = pedidosCaja.filter(function (p) { return p.estado === "pendiente"; }).length;
+    $("tab-btn-caja").textContent = pendientes > 0
+      ? ("📊 Caja del Día (" + pendientes + ")")
+      : "📊 Caja del Día";
+  }
+
+  function renderCaja() {
+    actualizarBadgeCaja();
+
+    var sumTotal = 0;
+    var sumYape = 0;
+    var sumPlin = 0;
+    var sumEfectivo = 0;
+    var cntPendientes = 0;
+
+    pedidosCaja.forEach(function (p) {
+      if (p.estado === "pendiente") {
+        cntPendientes++;
+      } else if (p.estado === "confirmado") {
+        var m = Number(p.total) || 0;
+        sumTotal += m;
+        if (p.metodoPago === "Yape") sumYape += m;
+        else if (p.metodoPago === "Plin") sumPlin += m;
+        else if (p.metodoPago === "Efectivo") sumEfectivo += m;
+      }
+    });
+
+    $("res-total").textContent = "S/ " + sumTotal.toFixed(2);
+    $("res-yape").textContent = "S/ " + sumYape.toFixed(2);
+    $("res-plin").textContent = "S/ " + sumPlin.toFixed(2);
+    $("res-efectivo").textContent = "S/ " + sumEfectivo.toFixed(2);
+    $("res-pendientes").textContent = String(cntPendientes);
+
+    var lista = $("caja-lista");
+    lista.innerHTML = "";
+
+    if (pedidosCaja.length === 0) {
+      var vacio = document.createElement("div");
+      vacio.className = "card";
+      vacio.style.textAlign = "center";
+      vacio.style.color = "#6E5A50";
+      vacio.textContent = "No hay pedidos registrados para esta fecha todavía.";
+      lista.appendChild(vacio);
+      return;
+    }
+
+    // Mostrar los pedidos más recientes primero
+    var ordenados = pedidosCaja.slice().reverse();
+    ordenados.forEach(function (p) {
+      var card = document.createElement("div");
+      card.className = "pedido-card " + (p.estado || "pendiente");
+
+      var top = document.createElement("div");
+      top.className = "ped-top";
+
+      var meta = document.createElement("span");
+      meta.className = "ped-meta";
+      meta.textContent = (p.hora || "--:--") + " · " + (p.mesa || "Sin mesa");
+
+      var badge = document.createElement("span");
+      badge.className = "ped-estado " + (p.estado || "pendiente");
+      badge.textContent = p.estado || "pendiente";
+      meta.appendChild(badge);
+
+      var tot = document.createElement("span");
+      tot.className = "ped-total";
+      tot.textContent = "S/ " + (Number(p.total) || 0).toFixed(2);
+
+      top.appendChild(meta);
+      top.appendChild(tot);
+      card.appendChild(top);
+
+      var det = document.createElement("p");
+      det.className = "ped-detalle";
+      det.textContent = p.detalle || "";
+      card.appendChild(det);
+
+      if (p.nota || p.bonus) {
+        var extra = document.createElement("p");
+        extra.className = "ped-extra";
+        var partes = [];
+        if (p.nota) partes.push("📝 " + p.nota);
+        if (p.bonus) partes.push("🎁 " + p.bonus);
+        extra.textContent = partes.join("  |  ");
+        card.appendChild(extra);
+      }
+
+      var ctrls = document.createElement("div");
+      ctrls.className = "ped-controles";
+
+      var selPago = document.createElement("select");
+      selPago.className = "ped-pago";
+      selPago.setAttribute("aria-label", "Método de pago");
+      ["Yape", "Plin", "Efectivo", "Tarjeta", "Por confirmar"].forEach(function (m) {
+        var op = document.createElement("option");
+        op.value = m;
+        op.textContent = m;
+        if (p.metodoPago === m) op.selected = true;
+        selPago.appendChild(op);
+      });
+      selPago.addEventListener("change", function () {
+        actualizarPedido(p.id, { metodoPago: selPago.value });
+      });
+
+      var btnOk = document.createElement("button");
+      btnOk.type = "button";
+      btnOk.className = "btn-accion btn-ok";
+      btnOk.textContent = "✅ Confirmar";
+      btnOk.disabled = (p.estado === "confirmado");
+      btnOk.addEventListener("click", function () {
+        actualizarPedido(p.id, { estado: "confirmado" });
+      });
+
+      var btnAnular = document.createElement("button");
+      btnAnular.type = "button";
+      btnAnular.className = "btn-accion btn-anular";
+      btnAnular.textContent = "❌ Anular";
+      btnAnular.disabled = (p.estado === "anulado");
+      btnAnular.addEventListener("click", function () {
+        actualizarPedido(p.id, { estado: "anulado" });
+      });
+
+      ctrls.appendChild(selPago);
+      ctrls.appendChild(btnOk);
+      ctrls.appendChild(btnAnular);
+      card.appendChild(ctrls);
+
+      lista.appendChild(card);
+    });
+  }
+
+  function actualizarPedido(id, cambios) {
+    var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
+    var body = Object.assign({ fecha: fecha, id: id }, cambios);
+
+    fetch("/api/admin/pedidos", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + adminPin
+      },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) {
+        return r.json().then(function (d) { return { status: r.status, data: d }; });
+      })
+      .then(function (res) {
+        if (res.status === 401) {
+          mostrarToast("PIN inválido o expirado.", true);
+          $("btn-salir").click();
+          return;
+        }
+        if (res.status >= 400 || !res.data.ok) {
+          mostrarToast(res.data.error || "No se pudo actualizar el pedido", true);
+          return;
+        }
+        var idx = pedidosCaja.findIndex(function (x) { return x.id === id; });
+        if (idx !== -1) pedidosCaja[idx] = res.data.pedido;
+        renderCaja();
+        mostrarToast("✓ Pedido actualizado");
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión con Cloudflare", true);
+      });
+  }
+
+  function exportarExcelCierre() {
+    if (typeof window.XLSX === "undefined") {
+      mostrarToast("Librería Excel no disponible (revisa tu conexión a internet).", true);
+      return;
+    }
+
+    var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
+    var confirmados = pedidosCaja.filter(function (p) { return p.estado === "confirmado"; });
+
+    if (confirmados.length === 0) {
+      mostrarToast("No hay pedidos confirmados para exportar en " + fecha, true);
+      return;
+    }
+
+    var filas = confirmados.map(function (v) {
+      return {
+        Hora: v.hora,
+        "Mesa / Modalidad": v.mesa,
+        "Detalle de Productos": v.detalle,
+        Nota: v.nota || "-",
+        Bonus: v.bonus || "-",
+        "Método de Pago": v.metodoPago,
+        "Total (S/)": Number(v.total)
+      };
+    });
+
+    var sumYape = 0, sumPlin = 0, sumEfectivo = 0, sumTarjeta = 0, sumPorConfirmar = 0, totalGeneral = 0;
+    confirmados.forEach(function (v) {
+      var monto = Number(v.total) || 0;
+      totalGeneral += monto;
+      if (v.metodoPago === "Yape") sumYape += monto;
+      else if (v.metodoPago === "Plin") sumPlin += monto;
+      else if (v.metodoPago === "Efectivo") sumEfectivo += monto;
+      else if (v.metodoPago === "Tarjeta") sumTarjeta += monto;
+      else sumPorConfirmar += monto;
+    });
+
+    var ws = window.XLSX.utils.json_to_sheet(filas, {
+      header: [
+        "Hora",
+        "Mesa / Modalidad",
+        "Detalle de Productos",
+        "Nota",
+        "Bonus",
+        "Método de Pago",
+        "Total (S/)"
+      ]
+    });
+
+    var filasResumen = [
+      [],
+      ["", "", "", "", "", "RESUMEN YAPE", Number(sumYape.toFixed(2))],
+      ["", "", "", "", "", "RESUMEN PLIN", Number(sumPlin.toFixed(2))],
+      ["", "", "", "", "", "RESUMEN EFECTIVO", Number(sumEfectivo.toFixed(2))],
+      ["", "", "", "", "", "RESUMEN TARJETA", Number(sumTarjeta.toFixed(2))],
+      ["", "", "", "", "", "POR CONFIRMAR", Number(sumPorConfirmar.toFixed(2))],
+      ["", "", "", "", "", "TOTAL VENTAS DEL DÍA (" + confirmados.length + " pedidos)", Number(totalGeneral.toFixed(2))]
+    ];
+
+    window.XLSX.utils.sheet_add_aoa(ws, filasResumen, { origin: -1 });
+    ws["!cols"] = [
+      { wch: 8 },
+      { wch: 16 },
+      { wch: 52 },
+      { wch: 24 },
+      { wch: 28 },
+      { wch: 22 },
+      { wch: 14 }
+    ];
+
+    var wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, "Cierre Diario");
+    window.XLSX.writeFile(wb, "Cierre_Polleria_" + fecha + ".xlsx");
+    mostrarToast("📥 Excel descargado (" + confirmados.length + " confirmados)");
   }
 
   function renderPanel() {
     if (!catalogo) return;
 
-    // 0) WhatsApp de Pedidos
     var waInput = $("whatsapp-caja");
     if (waInput) {
       waInput.value = catalogo.whatsappCaja || "";
     }
 
-    // 1) Promo Relámpago
     var mk = catalogo.marketing || (catalogo.marketing = {});
     var promo = mk.promoDia || (mk.promoDia = {
       activa: false, diasActivos: [4, 5, 6, 0], titulo: "Promo Relámpago",
@@ -291,7 +705,6 @@
       if (v > 0) promo.precioAntes = v;
     };
 
-    // 2) Carta por categoría
     var cont = $("lista-carta");
     cont.innerHTML = "";
     (catalogo.menu || []).forEach(function (cat) {
@@ -349,10 +762,14 @@
       });
     });
 
+    if ($("caja-fecha") && !$("caja-fecha").value) {
+      $("caja-fecha").value = hoyLima();
+    }
+
     $("vista-login").hidden = true;
     $("vista-panel").hidden = false;
-    $("barra-guardar").hidden = false;
     $("btn-salir").hidden = false;
+    cambiarTab(tabActual);
   }
 
   function entrarConPin(pin) {
@@ -363,12 +780,38 @@
       return;
     }
     $("login-error").hidden = true;
-    try { sessionStorage.setItem("admin_pin", adminPin); } catch (e) {}
-    cargarCatalogo().catch(function (err) {
-      $("login-error").textContent = err.message + " (Recuerda ejecutar con Wrangler o en Cloudflare Pages).";
-      $("login-error").hidden = false;
-    });
+    $("btn-entrar").disabled = true;
+
+    if ($("caja-fecha") && !$("caja-fecha").value) {
+      $("caja-fecha").value = hoyLima();
+    }
+
+    Promise.all([cargarCatalogo(), cargarPedidosCaja()])
+      .then(function () {
+        try { sessionStorage.setItem("admin_pin", adminPin); } catch (e) {}
+        renderPanel();
+      })
+      .catch(function (err) {
+        try { sessionStorage.removeItem("admin_pin"); } catch (e) {}
+        $("login-error").textContent = err.message;
+        $("login-error").hidden = false;
+      })
+      .finally(function () {
+        $("btn-entrar").disabled = false;
+      });
   }
+
+  $("tab-btn-menu").addEventListener("click", function () { cambiarTab("menu"); });
+  $("tab-btn-caja").addEventListener("click", function () { cambiarTab("caja"); });
+  $("btn-refrescar-caja").addEventListener("click", function () {
+    cargarPedidosCaja()
+      .then(function () { mostrarToast("✓ Caja actualizada"); })
+      .catch(function (err) { mostrarToast(err.message, true); });
+  });
+  $("caja-fecha").addEventListener("change", function () {
+    cargarPedidosCaja().catch(function (err) { mostrarToast(err.message, true); });
+  });
+  $("btn-descargar-excel").addEventListener("click", exportarExcelCierre);
 
   $("btn-entrar").addEventListener("click", function () {
     entrarConPin($("input-pin").value);
@@ -391,7 +834,6 @@
   $("btn-guardar").addEventListener("click", function () {
     if (!catalogo) return;
 
-    // Sanitizar y validar número de WhatsApp antes de publicar
     var waInput = $("whatsapp-caja");
     if (waInput) {
       var waLimpio = waInput.value.replace(/\D/g, "");
@@ -408,7 +850,6 @@
     btn.disabled = true;
     btn.textContent = "Publicando...";
 
-    // Sincronizar precio de promoDia con el ítem del menú si existe
     if (catalogo.marketing && catalogo.marketing.promoDia && catalogo.marketing.promoDia.itemId) {
       (catalogo.menu || []).forEach(function (cat) {
         (cat.items || []).forEach(function (it) {
