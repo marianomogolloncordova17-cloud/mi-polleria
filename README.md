@@ -1,111 +1,170 @@
-mi-polleria — Carta digital QR + pedidos por WhatsApp 🐓
-Carta digital para pollerías: el cliente escanea el QR de su mesa, arma su
-pedido viendo fotos y lo envía por WhatsApp a Caja o Cocina. Sin apps,
-sin registro, sin backend, sin costo mensual.
-> **v4 — Fusión Marketing**: mantiene 100% la lógica del MVP (cálculo del
-> pedido, plantilla de WhatsApp, QR por mesa) y añade capa de marketing
-> visual opcional + el fix del bug de pantalla vertical.
-Estructura
-```
-mi-polleria/
-├── index.html          ← única página (SPA simple)
-├── estilo.css          ← diseño mobile-first + marketing
-├── app.js              ← lógica: URL, menú, carrito, WhatsApp
-├── menu.js             ← DATOS EJEMPLO (local=demo) + reglas de edición
-├── clientes/
-│   └── polleria-1.js   ← ejemplo de archivo de cliente real
-├── fotos/              ← imágenes .webp 500x500 ≤ 120KB
-├── validador.html      ← herramienta interna: valida los datos
-├── empaquetador.html   ← herramienta interna: recorta fotos a webp 500x500
-├── SPEC.md             ← especificación completa (v3 + addendum v4)
-└── README.md           ← este archivo
-```
-Probar en local
-Abre `index.html?local=demo&mesa=4` en el navegador (también funciona con
-doble clic directo, sin servidor — `file://`).
-`?local=demo&mesa=4` → demo completa con marketing
-`?local=polleria-1&mesa=2` → ejemplo de cliente real
-`?local=demo` (sin mesa) → selector de mesa 1-30
-`?local=xyz` → pantalla amable "Local no válido"
-Publicar gratis
-Opción A — GitHub Pages
-Crea una cuenta gratis en github.com y un
-repositorio nuevo llamado `mi-polleria` (público).
-Sube todos los archivos y carpetas de este proyecto
-(botón "uploading an existing file", o con git:
-`git init && git add . && git commit -m "v4" && git remote add origin <URL> && git push -u origin main`).
-En el repositorio: Settings → Pages → Source: Deploy from a branch →
-Branch: `main` / `(root)` → Save.
-En 1-2 minutos tu web estará en:
-`https://TU-USUARIO.github.io/mi-polleria/index.html?local=demo&mesa=4`
-Opción B — Firebase Hosting
-Instala las herramientas: `npm install -g firebase-tools` y entra con
-`firebase login`.
-En la carpeta del proyecto: `firebase init hosting`
-public directory: `.` (punto, la carpeta actual)
-single-page app: No
-GitHub deploys: No (opcional)
-Publica: `firebase deploy`
-Tu web estará en `https://TU-PROYECTO.web.app/index.html?local=demo&mesa=4`
-Generar los QR de las mesas
-Con la URL pública lista, usa un generador gratuito
-(qr-code-generator.com, o el que prefieras) y crea un QR por mesa
-apuntando a la URL completa, por ejemplo:
-```
-https://TU-USUARIO.github.io/mi-polleria/index.html?local=demo&mesa=4
-```
-Cambia `mesa=N` en cada QR. Prueba cada QR con 2 celulares distintos
-antes de imprimirlo.
-Configurar tu pollería (para el dueño)
-Copia `clientes/polleria-1.js` como base, cámbiale el nombre
-(ej. `mi-polleria.js`) y edita: nombre, WhatsApp de caja, colores y menú.
-`whatsappCaja`: número que recibe los pedidos (sin "+" ni espacios)
-`whatsappCocina` (opcional): si existe, la pantalla de confirmación
-muestra el botón "Cocina 👨‍🍳" para enviar el pedido directo a la parrilla
-Coloca tus fotos en `fotos/` (usa `empaquetador.html`: sube cualquier
-foto y descarga el `.webp` 500×500 listo).
-Valida siempre con `validador.html` después de editar.
-El QR de cada mesa usa `?local=mi-polleria&mesa=N`.
-Qué hay de nuevo en v4 (Fusión Marketing)
-Nuevo	Detalle
-🧾👨‍🍳 Destino del pedido	En la confirmación el cliente elige Caja (por defecto) o Cocina si `whatsappCocina` está definido. La plantilla del mensaje no cambia: solo el número de destino.
-🎨 Banda de marca	Eslogan con palabra resaltada, chips de prueba social. Solo si defines `LOCAL.marketing`.
-⏰ Promo del día	Con precio "antes/ahora", cuenta regresiva a la hora que elijas y botón que agrega el ítem real del menú al carrito.
-⭐ Testimonios verificados	Tarjetas con estrellas y zona de mesa.
-🐓 Club de la casa	Sellos de fidelización visuales.
-📍 Ubicación y horarios	Dirección, referencia, teléfono, horarios y zonas.
-🔔 Toast + rebote	Feedback visual cada vez que se agrega un producto.
-🖼️ Fotos listas	`fotos/` incluye 12 fotos .webp EJEMPLO generadas (500×500, ≤120KB). Reemplázalas con `empaquetador.html`.
-🛠️ Fix vertical	Tarjeta de producto reconstruida con flex: foto + textos + botón se ven perfectos en vertical y horizontal en cualquier pantalla. El badge destacado es siempre absoluto (ya no se desplaza).
+# mi-polleria — Plataforma SaaS Multi-Restaurante Serverless (QR + WhatsApp + Caja Edge)
 
-Qué hay de nuevo en v4.1 (Barra de Recompensa + auditoría)
-Cambio	Detalle
-🎁 Barra de Recompensa	En el carrito y la confirmación el cliente ve cuánto le falta para ganar un premio (`LOCAL.marketing.recompensa`). Al alcanzar la meta la barra se pone verde con "¡Felicidades!" y el WhatsApp lleva la línea `🎁 BONUS`. Es solo informativa: no inventa precios, caja decide. Borrar `recompensa` de `menu.js` la desactiva.
-🐞 Fix zona marketing	La zona inferior (testimonios, club, ubicación) a veces no aparecía: el contenedor padre quedaba oculto. Corregido.
-🔒 Cocina desactivada por defecto	`whatsappCocina` ahora viene vacío: el pedido va a Caja salvo que el local decida activar la comanda directa (llenar el número).
-📱 Menú visible antes en celulares	La banda de marca y la promo se compactan en móviles: la carta asoma en la primera pantalla sin hacer scroll (mejora de 71px).
-Todo lo nuevo es OPCIONAL: si tu archivo de cliente no tiene
-`marketing` ni `whatsappCocina`, la web funciona exactamente igual que la
-versión anterior del SPEC.
+Sistema **100% serverless, multi-tenant y sin frameworks pesados** (Vanilla JS + Cloudflare Pages + Pages Functions + Cloudflare KV) para digitalizar cartas por QR en mesa, enviar pedidos estructurados por WhatsApp sin comisiones y gestionar la caja diaria con exportación a Excel (`.xlsx`) directamente desde el navegador del administrador.
+
+**Producción en vivo:** `https://polleria-las-brasas.pages.dev`
 
 ---
 
-## Despliegue Dinámico en Cloudflare Pages + KV (Costo Cero)
+## 1. Resumen Ejecutivo y Propuesta de Valor
 
-Para encender/apagar la **Promo Relámpago**, editar precios o marcar platos como **Agotado hoy** desde `/admin.html` sin tocar código:
+En restaurantes y pollerías de alta rotación, los cuellos de botella en hora punta (espera al mozo, pedidos incompletos, adicionales no ofrecidos y cuadre manual al cierre) reducen el ticket promedio y generan fricción operativa.
 
-1. **Crear el namespace KV:**
-   - En el panel de Cloudflare → **Storage & Databases → KV** → **Create a namespace** llamado `CATALOGO_KV`.
-2. **Conectar tu repositorio en Cloudflare Pages:**
-   - **Workers & Pages → Create → Pages → Connect to Git** → selecciona `mi-polleria`.
-   - Build command: *(vacío)* · Build output directory: `.` (raíz).
-3. **Vincular KV y PIN en Settings → Variables and Secrets / Functions:**
-   - **KV namespace bindings:** Variable name `CATALOGO_KV` → selecciona el namespace creado.
-   - **Environment variables (Secret):** Variable name `ADMIN_PIN` → coloca tu PIN numérico (ej. `4829`).
-4. **Probar en local con Wrangler:**
-   ```bash
-   npx wrangler pages dev . --kv CATALOGO_KV --binding ADMIN_PIN=1234
-   ```
-   - Carta cliente: `http://localhost:8788/?local=demo&mesa=4`
-   - Panel admin móvil: `http://localhost:8788/admin.html`
-   - Optimizador de fotos reales (`600×600` WebP): abre `optimizador-fotos.html` en tu navegador.
+**¿Qué resuelve esta plataforma?**
+- **Carta QR ultrarrápida (Mobile-First):** Carga instantánea desde el Edge sin instalar apps ni registrar cuentas, con navegación sticky por categorías, temporizador real sincronizado con hora oficial de Perú (`America/Lima`, UTC-5), *Order Bumps* de 1 clic y persistencia temporal del carrito (`sessionStorage` por `local + mesa`, 45 min).
+- **Pedidos estructurados por WhatsApp sin comisiones:** El cliente arma su pedido, elige método de pago (`Yape`, `Plin`, `Efectivo`) y envía el detalle exacto a Caja o Cocina vía `wa.me`, manteniendo la confirmación humana en mesa como control antifraude.
+- **Gestión y Caja del Día en tiempo real desde el celular:** Cada pedido enviado se registra silenciosamente (`keepalive: true`) en Cloudflare KV. Desde `/admin.html`, el dueño confirma/anula ventas, edita precios o marca platos como `Agotado hoy` y descarga el **Cierre Diario en Excel (`.xlsx`)** sin depender de ninguna PC encendida ni bots locales.
+- **Arquitectura SaaS Multi-Restaurante ("Concierge"):** Un único despliegue atiende múltiples locales aislados (`?local=<slug>`) con identidad visual propia, PIN de acceso independiente y control centralizado de suscripción (`activo: true/false`) para el Super-Admin.
+
+---
+
+## 2. Arquitectura Serverless "Costo Cero"
+
+Toda la plataforma corre en la red Edge de Cloudflare (nodo local en Lima con latencia mínima) y en el navegador del usuario, eliminando servidores VPS, bases de datos tradicionales y procesos residentes en Windows.
+
+```mermaid
+flowchart LR
+  C["Cliente en Mesa (QR ?local=slug&mesa=N)"] -->|"HTTPS"| P["Cloudflare Pages (CDN Estático)"]
+  P -->|"GET /api/catalogo"| F["Pages Functions (Edge API)"]
+  F -->|"Lee config y menú"| KV["Cloudflare KV (CATALOGO_KV)"]
+  C -->|"POST /api/pedidos (keepalive)"| F
+  F -->|"Guarda pedidos:local:YYYY-MM-DD (TTL 90d)"| KV
+  C -->|"Abre pedido formateado"| WA["WhatsApp Nativo (wa.me)"]
+  A["Dueño / Super-Admin (/admin.html)"] -->|"GET / PUT / PATCH con Bearer PIN"| F
+  A -->|"Genera Cierre_Polleria_YYYY-MM-DD.xlsx"| XL["SheetJS en Navegador (Client-Side)"]
+```
+
+### Servicios Estratégicos y Ahorro Operativo
+
+| Componente | Tecnología utilizada | Qué infraestructura / costo reemplaza |
+|---|---|---|
+| **Frontend y Assets** | Cloudflare Pages (HTML/CSS/Vanilla JS + WebP) | Hosting tradicional, VPS o servidores Node/Nginx; incluye SSL automático y CDN global gratuito. |
+| **Backend Serverless** | Cloudflare Pages Functions (`/functions/api/**`) | Servidor backend 24/7 (EC2, Railway, Render) o scripts/bots locales corriendo en la laptop del local. |
+| **Base de Datos Edge** | Cloudflare KV (`CATALOGO_KV`, TTL 90 días en pedidos) | Base de datos gestionada mensual; la retención automática de 90 días evita mantenimiento manual. |
+| **Canal de Comanda** | WhatsApp nativo (`wa.me` / `web.whatsapp.com`) | APIs de mensajería de pago (WhatsApp Business API / Twilio) y comisiones por pedido de apps de terceros. |
+| **Cierre Contable Excel** | SheetJS (`xlsx.full.min.js`) ejecutado en el navegador | Generación pesada en servidor o bots locales con `puppeteer` para emitir el reporte `.xlsx`. |
+
+---
+
+## 3. Estructura del Proyecto
+
+```text
+polleria-las-brasas-web/
+├── index.html                      # SPA pública de la carta digital (mobile-first)
+├── estilo.css                      # Sistema de diseño con variables dinámicas (--color-primario)
+├── app.js                          # Motor de carta, carrito, promo, tracking silencioso y wa.me
+├── admin.html                      # Panel móvil (Menú/WhatsApp, Caja del Día + Excel, Super-Admin)
+├── menu.js                         # Respaldo offline (file://) del local demo
+├── wrangler.toml                   # Configuración de Cloudflare Pages y binding CATALOGO_KV
+├── optimizador-fotos.html          # Herramienta local: recorte 600x600 y conversión WebP (<80 KB)
+├── validador.html                  # Linter offline de estructura de catálogos e imágenes
+├── empaquetador.html               # Generador/empaquetador auxiliar WebP 500x500
+├── clientes/
+│   └── polleria-1.js               # Plantilla estática de ejemplo para modo offline
+├── fotos/                          # Imágenes .webp servidas estáticamente
+└── functions/
+    └── api/
+        ├── _utils.js               # Sanitize slug, hora America/Lima y verifyAdminRequest (2 niveles)
+        ├── _default-demo.js        # Catálogo inicial por defecto si KV está vacío
+        ├── catalogo.js             # GET /api/catalogo?local=<id>
+        ├── pedidos.js              # POST /api/pedidos
+        └── admin/
+            ├── catalogo.js         # GET / PUT /api/admin/catalogo?local=<id>
+            ├── pedidos.js          # GET / PATCH /api/admin/pedidos?local=<id>
+            └── saas.js             # GET / POST / PATCH /api/admin/saas (solo Super-Admin)
+```
+
+---
+
+## 4. Arquitectura SaaS Multi-Restaurante
+
+### Aislamiento de Claves en `CATALOGO_KV`
+Todos los identificadores de local se normalizan mediante `sanitizeLocalId()` (`^[a-z0-9-]{2,32}$`, valor por defecto `"demo"`):
+
+| Clave en KV | Contenido | Retención |
+|---|---|---|
+| `catalogo:<local>` | Configuración comercial, `whatsappCaja`, `marketing` (`promoDia`, `recompensa`) y `menu`. *(Compatibilidad automática con la clave previa `local:demo` si `catalogo:demo` aún no existe).* | Permanente |
+| `pedidos:<local>:<YYYY-MM-DD>` | Arreglo cronológico de pedidos del día (`id`, `hora`, `mesa`, `detalle`, `nota`, `bonus`, `metodoPago`, `total`, `estado`). | `expirationTtl: 7776000` (90 días) |
+| `saas_config:<local>` | Metadatos SaaS privados: `{ local, nombre, activo, pin, colorPrimario, logo, createdAt }`. | Permanente |
+| `saas:locales` | Índice maestro con el arreglo de slugs registrados (inicia con `["demo"]`). | Permanente |
+
+### Modelo de Seguridad de 2 Niveles (`verifyAdminRequest`)
+Todas las rutas `/api/admin/**` exigen `Authorization: Bearer <PIN>`:
+
+1. **Super-Admin (`role: "superadmin"`):** El PIN coincide con la variable secreta `ADMIN_PIN` configurada en Cloudflare Pages. Tiene acceso total a cualquier `?local=<id>` y al módulo exclusivo `/api/admin/saas`.
+2. **Dueño de Restaurante (`role: "owner"`):** El PIN coincide con el campo `pin` almacenado en `saas_config:<local>`. Tiene acceso restringido estrictamente a su propio restaurante (`Menú y WhatsApp` y `Caja del Día`), recibiendo `401`/`403` si intenta consultar otro local o el módulo Super-Admin.
+
+### Control de Suscripción (`activo: true/false`)
+Si el Super-Admin pausa un local (`activo: false`), `GET /api/catalogo?local=<id>` responde inmediatamente `{ activo: false, local, nombre, mensaje: "Esta carta digital está temporalmente pausada." }` sin exponer el menú ni el `pin`, y el frontend muestra una pantalla limpia de servicio pausado.
+
+---
+
+## 5. Referencia de Endpoints API
+
+| Método | Ruta | Nivel de Acceso | Propósito |
+|---|---|---|---|
+| `GET` | `/api/catalogo?local=<id>` | Público | Devuelve estado `activo`, `colorPrimario`, `logo`, `serverTimeISO` (`-05:00`) y `catalogo`. Caché Edge `max-age=20, stale-while-revalidate=60` (`no-store` con `?fresh=1` o si está pausado). |
+| `POST` | `/api/pedidos` | Público | Registra un nuevo pedido con `estado: "pendiente"` en `pedidos:<local>:<YYYY-MM-DD>` (TTL 90 días). |
+| `GET` | `/api/admin/catalogo?local=<id>` | `owner` / `superadmin` | Obtiene el catálogo del local y su `saasConfig` pública (sin exponer `pin`). |
+| `PUT` | `/api/admin/catalogo?local=<id>` | `owner` / `superadmin` | Valida estructura, sanitiza `whatsappCaja` (11–15 dígitos) y publica cambios en `catalogo:<local>`. |
+| `GET` | `/api/admin/pedidos?local=<id>&fecha=YYYY-MM-DD` | `owner` / `superadmin` | Lista los pedidos del local para la fecha indicada (por defecto hoy en `America/Lima`). |
+| `PATCH` | `/api/admin/pedidos?local=<id>` | `owner` / `superadmin` | Actualiza `estado` (`pendiente`, `confirmado`, `anulado`) y/o `metodoPago` de un pedido por `id`. |
+| `GET` | `/api/admin/saas` | Solo `superadmin` | Lista todos los restaurantes de `saas:locales` con estado, color y si tienen PIN de dueño. |
+| `POST` | `/api/admin/saas` | Solo `superadmin` | Da de alta un nuevo restaurante clonando la plantilla base en `catalogo:<local>` y creando `saas_config:<local>`. |
+| `PATCH` | `/api/admin/saas` | Solo `superadmin` | Activa/pausa un restaurante (`activo`), cambia su `pin`, `nombre`, `colorPrimario` o `logo`. |
+
+---
+
+## 6. Guía Operativa (Uso Diario y Onboarding)
+
+### Para el Super-Admin (Onboarding de nuevos locales)
+1. Ingresa a `https://tu-proyecto.pages.dev/admin.html` con tu secreto `ADMIN_PIN`.
+2. Abre la pestaña **`🏢 Super-Admin`**.
+3. En **➕ Crear Nuevo Restaurante**, ingresa el slug (ej. `polleria-norte`), nombre, WhatsApp receptor (`51...`), PIN del dueño y color primario.
+4. Entrega al dueño sus dos enlaces listos para imprimir en QR o guardar en su celular:
+   - **Carta QR para mesas:** `https://tu-proyecto.pages.dev/?local=<slug>&mesa=1` (cambiando `mesa=N` por cada mesa).
+   - **Panel de Administración:** `https://tu-proyecto.pages.dev/admin.html?local=<slug>`.
+5. Desde la misma pestaña puedes **Pausar / Activar** el servicio en 1 clic o **Editar PIN** si el cliente olvida su clave.
+
+### Para el Dueño de Restaurante (Operación diaria)
+1. Abre `https://tu-proyecto.pages.dev/admin.html?local=<slug>` desde el teléfono e ingresa tu PIN.
+2. **Pestaña `📋 Menú y WhatsApp`:**
+   - Cambia el número receptor de WhatsApp en caliente.
+   - Enciende o apaga la **Promo Relámpago**, configura los días activos (`Lun`–`Dom`), hora límite (`horaFin`) y precios.
+   - Marca platos como **`Disponible / Agotado hoy`** y actualiza precios. Pulsa **Guardar y publicar cambios**.
+3. **Pestaña `📊 Caja del Día`:**
+   - Revisa los pedidos entrantes (llegan en estado `pendiente`), ajusta el método de pago si el cliente cambió de `Yape` a `Efectivo` y pulsa **`✅ Confirmar`** o **`❌ Anular`**.
+   - Los totales en vivo (**Total del Día**, **Yape**, **Plin**, **Efectivo**) suman únicamente pedidos **confirmados**.
+   - Al cierre de la jornada, pulsa **`📥 Descargar Cierre Excel (.xlsx)`** para bajar `Cierre_Polleria_YYYY-MM-DD.xlsx` con el detalle y las filas de resumen.
+
+### Herramientas Auxiliares (Offline en Navegador)
+- **`optimizador-fotos.html`:** Convierte fotos reales tomadas con celular (`JPG`/`PNG`/`HEIC`) a formato `.webp` cuadrado **`600×600 px` (`< 80 KB`)**, renombradas exactamente según `menu.js` para subirlas a `fotos/`.
+- **`validador.html`:** Valida la integridad estructural del catálogo estático (`menu.js` y `clientes/*.js`) y verifica que todas las rutas de imágenes existan.
+- **Modo Offline (`file://`):** Si la web se abre sin conexión o como archivo local, `app.js` cae automáticamente a `menu.js` (o `clientes/<local>.js`) como respaldo.
+
+---
+
+## 7. Despliegue, Variables y Hoja de Ruta de Escalamiento
+
+### Requisitos y Comandos de Despliegue (Wrangler CLI)
+El proyecto está vinculado mediante `wrangler.toml` al namespace `CATALOGO_KV`. Para desplegar cambios o configurar secretos desde tu terminal:
+
+```bash
+# 1. Iniciar sesión en Cloudflare (una sola vez)
+npx wrangler login
+
+# 2. Configurar el PIN secreto de Super-Admin en producción (nunca en código)
+npx wrangler pages secret put ADMIN_PIN --project-name polleria-las-brasas
+
+# 3. Probar localmente con KV simulado y funciones Edge
+npx wrangler pages dev . --kv CATALOGO_KV --binding ADMIN_PIN=<TU_PIN_LOCAL>
+
+# 4. Desplegar a producción en Cloudflare Pages
+npx wrangler pages deploy . --project-name polleria-las-brasas --branch main
+```
+
+### Límites del Tier Gratuito y Hoja de Ruta de Escalamiento
+El diseño actual está optimizado para operar con **costo cero** dentro del plan Free de Cloudflare:
+- **Límites de Cloudflare KV (Free Tier):** **100,000 lecturas/día** y **1,000 escrituras/día**, con **consistencia eventual** (los cambios en KV tardan unos segundos en propagarse globalmente; además, `GET /api/catalogo` usa caché Edge de 20s). Para 1 a ~15 restaurantes operando en mesas locales, 1,000 escrituras diarias cubren sobradamente el flujo (`POST /api/pedidos` + `PATCH` de confirmación + ediciones de menú).
+- **Evolución a Cloudflare D1 (SQLite Edge):** Cuando la red supere decenas de locales concurrentes o requiera reportes históricos multi-mes, inventario descontado por unidad y transacciones ACID sin riesgo de *race conditions* en escrituras simultáneas sobre el mismo arreglo diario, migrar la tabla `pedidos` a **Cloudflare D1**.
+- **Evolución a Cloudflare R2:** Cuando los dueños necesiten subir fotografías reales de platos directamente desde `/admin.html` sin hacer commits en GitHub, conectar un bucket **Cloudflare R2** (sin costos de egress) detrás de un endpoint firmado `/api/admin/upload`.
