@@ -7,7 +7,7 @@ export const DEFAULT_DEMO_CATALOGO = {
     fondo: "#FFF8F0",
     texto: "#222222"
   },
-  whatsappCaja: "51972328216",
+  whatsappCaja: "51929280327",
   whatsappCocina: "",
   marketing: {
     kicker: "Carta digital · Pide desde tu mesa",

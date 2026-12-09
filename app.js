@@ -1279,10 +1279,12 @@
     var mensaje = generarMensajeWhatsApp();
     var codificado = encodeURIComponent(mensaje);
 
-    // Nuevo v4: el destino lo elige el cliente en la confirmación.
-    var numero = (destinoWhatsApp === "cocina" && LOCAL.whatsappCocina)
-      ? LOCAL.whatsappCocina
-      : LOCAL.whatsappCaja;
+    // El destino lo elige el cliente si Cocina está habilitado; siempre solo dígitos.
+    var numero = String(
+      (destinoWhatsApp === "cocina" && LOCAL.whatsappCocina)
+        ? LOCAL.whatsappCocina
+        : LOCAL.whatsappCaja
+    ).replace(/\D/g, "");
 
     // Móvil: wa.me | Escritorio: WhatsApp Web.
     var esMovil =

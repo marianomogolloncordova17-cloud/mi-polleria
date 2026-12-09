@@ -52,6 +52,17 @@ export async function onRequestPut(context) {
     );
   }
 
+  if (catalogo.whatsappCaja !== undefined) {
+    const waLimpio = String(catalogo.whatsappCaja).replace(/\D/g, "");
+    if (waLimpio.length < 11 || waLimpio.length > 15) {
+      return jsonResponse(
+        { error: "El número de WhatsApp debe tener entre 11 y 15 dígitos (ej. 51929280327)." },
+        400
+      );
+    }
+    catalogo.whatsappCaja = waLimpio;
+  }
+
   await env.CATALOGO_KV.put("local:" + localId, JSON.stringify(catalogo));
 
   return jsonResponse({
