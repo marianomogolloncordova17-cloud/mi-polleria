@@ -127,6 +127,22 @@
       <div id="total-carrito" class="total-carrito"><!-- el total se renderiza por app.js --></div>
 
       <div id="checkout-detalles">
+        <span class="etiqueta-campo" id="etiqueta-pago">¿Cómo vas a pagar?</span>
+        <div id="selector-pago" class="selector-pago" role="radiogroup" aria-labelledby="etiqueta-pago">
+          <span class="pago-op">
+            <input type="radio" name="pago" id="pago-yape" value="Yape" checked>
+            <label for="pago-yape">💜 Yape</label>
+          </span>
+          <span class="pago-op">
+            <input type="radio" name="pago" id="pago-plin" value="Plin">
+            <label for="pago-plin">💙 Plin</label>
+          </span>
+          <span class="pago-op">
+            <input type="radio" name="pago" id="pago-efectivo" value="Efectivo">
+            <label for="pago-efectivo">💵 Efectivo</label>
+          </span>
+        </div>
+
         <label class="etiqueta-campo" for="nota-pedido">¿Algo más que debamos saber? (opcional)</label>
         <textarea id="nota-pedido" rows="2" maxlength="80" placeholder="Ej.: sin ají, traer vasos extra"></textarea>
         <div id="contador-nota">0/80</div>

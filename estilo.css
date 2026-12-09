@@ -903,6 +903,47 @@ input:focus {
   margin: 4px 0 12px;
 }
 
+/* Método de pago (Yape / Plin / Efectivo) */
+.selector-pago {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.pago-op {
+  flex: 1;
+  position: relative;
+}
+
+.pago-op input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pago-op label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 6px 8px;
+  border: 2px solid var(--borde-suave);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--color-texto);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.pago-op input:checked + label {
+  border-color: var(--color-primario);
+  background: var(--color-suave);
+  color: var(--color-primario);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--color-primario) 22%, transparent);
+}
+
 /* Destino del pedido: Caja (por defecto) / Cocina */
 #selector-destino {
   display: flex;

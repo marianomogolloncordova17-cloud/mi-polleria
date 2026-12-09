@@ -76,6 +76,7 @@
   var mesaActual = null;
   var carrito = [];
   var destinoWhatsApp = "caja"; // "caja" | "cocina"
+  var metodoPago = "Yape";
   var STORAGE_TTL_MS = 45 * 60 * 1000;
   var serverClockOffsetMs = 0;
   var usaHoraServidor = false;
@@ -94,7 +95,8 @@
       var datos = {
         timestamp: Date.now(),
         items: carrito,
-        nota: notaEl ? notaEl.value : ""
+        nota: notaEl ? notaEl.value : "",
+        pago: metodoPago
       };
       window.sessionStorage.setItem(claveStorage(), JSON.stringify(datos));
     } catch (e) {
@@ -122,6 +124,11 @@
       if (typeof datos.nota === "string" && $("nota-pedido")) {
         $("nota-pedido").value = datos.nota;
         $("contador-nota").textContent = datos.nota.length + "/80";
+      }
+      if (datos.pago === "Yape" || datos.pago === "Plin" || datos.pago === "Efectivo") {
+        metodoPago = datos.pago;
+        var radioPago = $("pago-" + datos.pago.toLowerCase());
+        if (radioPago) radioPago.checked = true;
       }
     } catch (e) {
       // Ignorar si sessionStorage falla o está corrupto
@@ -1246,6 +1253,8 @@
       "*"
     );
 
+    lineas.push("💳 *Pago:* " + metodoPago);
+
     var nota = $("nota-pedido").value.trim();
 
     if (nota !== "") {
@@ -1322,6 +1331,16 @@
         guardarCarritoStorage();
       });
     }
+
+    ["pago-yape", "pago-plin", "pago-efectivo"].forEach(function (id) {
+      var radio = $(id);
+      if (radio) {
+        radio.addEventListener("change", function () {
+          metodoPago = radio.value;
+          guardarCarritoStorage();
+        });
+      }
+    });
 
     $("boton-enviar-whatsapp").addEventListener(
       "click",
