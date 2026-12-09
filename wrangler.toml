@@ -1,0 +1,7 @@
+name = "polleria-las-brasas"
+compatibility_date = "2026-12-08"
+pages_build_output_dir = "."
+
+[[kv_namespaces]]
+binding = "CATALOGO_KV"
+id = "0d4e8a57e23240ee9e911667e49e8ad5"
