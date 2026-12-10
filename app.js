@@ -74,6 +74,7 @@
 
   var LOCAL = null;
   var mesaActual = null;
+  var modalidadActual = "mesa"; // "mesa" | "delivery"
   var carrito = [];
   var destinoWhatsApp = "caja"; // "caja" | "cocina"
   var metodoPago = "Yape";
@@ -142,7 +143,10 @@
 
     return {
       local: params.get("local"),
-      mesa: params.get("mesa")
+      mesa: params.get("mesa"),
+      modalidad: params.get("modalidad"),
+      delivery: params.get("delivery"),
+      direccion: params.get("direccion")
     };
   }
 
@@ -338,8 +342,11 @@
       $("etiqueta-demo").hidden = false;
     }
 
-    // Indicador de mesa, si ya se conoce.
-    if (mesaActual !== null) {
+    // Indicador de mesa o modalidad delivery
+    if (modalidadActual === "delivery") {
+      $("badge-mesa").textContent = "🛵 DELIVERY";
+      $("badge-mesa").hidden = false;
+    } else if (mesaActual !== null) {
       $("mesa-numero").textContent = String(mesaActual);
       $("badge-mesa").hidden = false;
     }
@@ -443,6 +450,26 @@
     return partes.join("|");
   }
 
+  function calcularEquivalentePollo(nombre) {
+    var txt = String(nombre || "").toLowerCase();
+    if (/1\s*\/\s*8|\boctavo\b/.test(txt)) return 0.125;
+    if (/1\s*\/\s*4|\bcuarto\b|\bmostrito\b/.test(txt)) return 0.25;
+    if (/1\s*\/\s*2|\bmedio\b/.test(txt)) return 0.5;
+    if (/\b1\s+pollo\b|pollo\s+entero|\bentero\b/.test(txt)) return 1.0;
+    return 0;
+  }
+
+  function buscarCategoriaItem(itemId) {
+    if (!LOCAL || !Array.isArray(LOCAL.menu)) return "";
+    for (var c = 0; c < LOCAL.menu.length; c++) {
+      var items = LOCAL.menu[c].items || [];
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].id === itemId) return LOCAL.menu[c].categoria || "";
+      }
+    }
+    return "";
+  }
+
   function agregarAlCarrito(item, seleccion, precioCentavos) {
     var clave = claveLinea(item.id, seleccion);
 
@@ -459,17 +486,32 @@
       }
     }
 
-    var etiquetaOpciones = Object.keys(seleccion || {})
+    var sel = seleccion || {};
+    var clavesSel = Object.keys(sel);
+    var etiquetaOpciones = clavesSel
       .map(function (k) {
-        return seleccion[k];
+        return sel[k];
       })
       .join(", ");
+
+    var extraVal = "";
+    var variantes = [];
+    clavesSel.forEach(function (k) {
+      if (k.toLowerCase().indexOf("extra") !== -1) {
+        extraVal = sel[k];
+      } else {
+        variantes.push(sel[k]);
+      }
+    });
 
     carrito.push({
       clave: clave,
       itemId: item.id,
       nombre: item.nombre,
       opcionesLabel: etiquetaOpciones,
+      variante: variantes.join(", "),
+      extra: extraVal,
+      categoria: buscarCategoriaItem(item.id),
       incluye: item.incluye || null,
       precioCentavos: precioCentavos,
       cantidad: 1
@@ -1065,12 +1107,20 @@
     cont.innerHTML = "";
 
     if (mesaEl) {
-      if (mesaActual !== null) {
+      if (modalidadActual === "delivery") {
+        mesaEl.textContent = "🛵 DELIVERY";
+        mesaEl.hidden = false;
+      } else if (mesaActual !== null) {
         mesaEl.textContent = "📍 MESA " + mesaActual;
         mesaEl.hidden = false;
       } else {
         mesaEl.hidden = true;
       }
+    }
+
+    var bloqueDel = $("bloque-delivery");
+    if (bloqueDel) {
+      bloqueDel.hidden = (modalidadActual !== "delivery");
     }
 
     if (carrito.length === 0) {
@@ -1231,11 +1281,15 @@
       "*"
     );
 
-    lineas.push(
-      "📌 *MESA " +
-      mesaActual +
-      "*"
-    );
+    if (modalidadActual === "delivery") {
+      lineas.push("🛵 *DELIVERY*");
+    } else {
+      lineas.push(
+        "📌 *MESA " +
+        mesaActual +
+        "*"
+      );
+    }
 
     carrito.forEach(function (linea) {
       var texto =
@@ -1266,9 +1320,11 @@
       lineas.push(texto);
     });
 
+    var totalTexto = formatearSoles(totalCarritoCentavos());
+
     lineas.push(
       "💰 *TOTAL: " +
-      formatearSoles(totalCarritoCentavos()) +
+      totalTexto +
       "*"
     );
 
@@ -1280,15 +1336,31 @@
       lineas.push("📝 Nota: " + nota);
     }
 
-    // Nuevo v4.1: si el pedido superó la meta de la recompensa,
-    // el mensaje lleva la línea del bono (informativa: el cajero
-    // decide si la aplica, no inventa precios).
     if (LOCAL.marketing && LOCAL.marketing.recompensa) {
       var meta = LOCAL.marketing.recompensa.meta * 100;
 
       if (totalCarritoCentavos() >= meta) {
         lineas.push("🎁 *BONUS*: " + LOCAL.marketing.recompensa.premio + " (Promo > S/ " + LOCAL.marketing.recompensa.meta + ")");
       }
+    }
+
+    var dirEl = $("direccion-delivery");
+    var dirTexto = dirEl ? dirEl.value.trim() : "";
+    if (modalidadActual === "delivery" || dirTexto !== "") {
+      var cobroTxt;
+      if (metodoPago === "Efectivo") {
+        cobroTxt = "EFECTIVO POR COBRAR: " + totalTexto;
+      } else if (metodoPago === "Yape" || metodoPago === "Plin") {
+        cobroTxt = "YAPE/PLIN (Verificar abono antes de despachar) — " + totalTexto;
+      } else if (metodoPago === "Tarjeta") {
+        cobroTxt = "TARJETA — " + totalTexto;
+      } else {
+        cobroTxt = metodoPago + " — " + totalTexto;
+      }
+      lineas.push("");
+      lineas.push("--- 📍 DATOS PARA REPARTO ---");
+      lineas.push("Dirección / Ref.: " + (dirTexto || "Por confirmar por WhatsApp"));
+      lineas.push("Cobro: " + cobroTxt);
     }
 
     return lineas.join("\n");
@@ -1313,17 +1385,36 @@
         }
       }
 
+      var itemsEstructurados = carrito.map(function (l) {
+        var pu = Number((l.precioCentavos / 100).toFixed(2));
+        var sub = Number(((l.precioCentavos * l.cantidad) / 100).toFixed(2));
+        return {
+          id: l.itemId || "",
+          nombre: l.nombre,
+          cantidad: l.cantidad,
+          precioUnitario: pu,
+          subtotal: sub,
+          variante: l.variante !== undefined ? l.variante : (l.opcionesLabel || ""),
+          extra: l.extra || "",
+          categoria: l.categoria || buscarCategoriaItem(l.itemId),
+          equivalentePollo: calcularEquivalentePollo(l.nombre)
+        };
+      });
+
+      var detalleLegible = carrito.map(function (l) {
+        var ops = l.opcionesLabel ? (" (" + l.opcionesLabel + ")") : "";
+        return l.cantidad + "x " + l.nombre + ops + " — " + formatearSoles(l.precioCentavos * l.cantidad);
+      }).join(" | ");
+
+      var mesaLabel = modalidadActual === "delivery"
+        ? "DELIVERY"
+        : (mesaActual !== null ? ("MESA " + mesaActual) : "Sin mesa");
+
       var payload = {
         local: (LOCAL && LOCAL.id) ? LOCAL.id : (leerParametros().local || "demo"),
-        mesa: mesaActual !== null ? ("MESA " + mesaActual) : "Sin mesa",
-        items: carrito.map(function (l) {
-          return {
-            nombre: l.nombre,
-            cantidad: l.cantidad,
-            opcionesLabel: l.opcionesLabel || "",
-            subtotal: Number(((l.precioCentavos * l.cantidad) / 100).toFixed(2))
-          };
-        }),
+        mesa: mesaLabel,
+        detalle: detalleLegible,
+        items: itemsEstructurados,
         nota: nota,
         bonus: bonus,
         metodoPago: metodoPago,
@@ -1987,16 +2078,29 @@
       return;
     }
 
-    // 2) La mesa debe ser un entero entre 1 y 30.
-    var mesaUrl = Number(params.mesa);
+    // 2) Modalidad delivery o mesa entera 1..30
+    var esDeliveryUrl =
+      String(params.modalidad || "").toLowerCase() === "delivery" ||
+      params.delivery === "1" ||
+      String(params.mesa || "").toLowerCase() === "delivery";
 
-    if (
-      params.mesa !== null &&
-      Number.isInteger(mesaUrl) &&
-      mesaUrl >= 1 &&
-      mesaUrl <= 30
-    ) {
-      mesaActual = mesaUrl;
+    if (esDeliveryUrl) {
+      modalidadActual = "delivery";
+      mesaActual = "DELIVERY";
+      if (params.direccion && $("direccion-delivery")) {
+        $("direccion-delivery").value = params.direccion.trim();
+      }
+    } else {
+      var mesaUrl = Number(params.mesa);
+
+      if (
+        params.mesa !== null &&
+        Number.isInteger(mesaUrl) &&
+        mesaUrl >= 1 &&
+        mesaUrl <= 30
+      ) {
+        mesaActual = mesaUrl;
+      }
     }
 
     // 3) Cargar los datos y distinguir los tipos de fallo.

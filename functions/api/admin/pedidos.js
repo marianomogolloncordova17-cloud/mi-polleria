@@ -13,6 +13,16 @@ function esFechaValida(fecha) {
   return /^\d{4}-\d{2}-\d{2}$/.test(String(fecha || ""));
 }
 
+function parsearItemsJson(raw) {
+  if (!raw || typeof raw !== "string") return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 function mapearFilaPedido(row) {
   return {
     id: row.id,
@@ -21,6 +31,7 @@ function mapearFilaPedido(row) {
     hora: row.hora,
     mesa: row.mesa,
     detalle: row.detalle,
+    items: parsearItemsJson(row.items_json),
     nota: row.nota || "",
     bonus: row.bonus || "",
     metodoPago: row.metodo_pago,
@@ -60,7 +71,7 @@ export async function onRequestGet(context) {
   }
 
   const res = await env.PEDIDOS_DB.prepare(
-    `SELECT id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at
+    `SELECT id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at, items_json
      FROM pedidos
      WHERE local_id = ? AND fecha = ?
      ORDER BY created_at DESC`
@@ -133,7 +144,7 @@ export async function onRequestPatch(context) {
   }
 
   const row = await env.PEDIDOS_DB.prepare(
-    `SELECT id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at
+    `SELECT id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at, items_json
      FROM pedidos
      WHERE id = ? AND local_id = ?`
   )

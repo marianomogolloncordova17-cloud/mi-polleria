@@ -693,29 +693,8 @@
       });
   }
 
-  function exportarExcelCierre() {
-    if (typeof window.XLSX === "undefined") {
-      mostrarToast("Librería Excel no disponible (revisa tu conexión a internet).", true);
-      return;
-    }
-
-    var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
-    var confirmados = pedidosCaja.filter(function (p) { return p.estado === "confirmado"; });
-
-    if (confirmados.length === 0) {
-      mostrarToast("No hay pedidos confirmados para exportar en " + fecha, true);
-      return;
-    }
-
-    var cntPendientes = pedidosCaja.filter(function (p) { return p.estado === "pendiente"; }).length;
-    if (cntPendientes > 0) {
-      var continuar = window.confirm(
-        "Aún hay " + cntPendientes + " pedido(s) pendiente(s) sin confirmar.\n" +
-        "Solo los pedidos confirmados se incluirán en el Excel.\n\n¿Deseas descargar el cierre de todas formas?"
-      );
-      if (!continuar) return;
-    }
-
+  function construirLibroCierre(confirmados) {
+    // ===== HOJA 1: Cierre_Caja =====
     var filas = confirmados.map(function (v) {
       return {
         Hora: v.hora,
@@ -739,7 +718,7 @@
       else sumPorConfirmar += monto;
     });
 
-    var ws = window.XLSX.utils.json_to_sheet(filas, {
+    var wsCaja = window.XLSX.utils.json_to_sheet(filas, {
       header: [
         "Hora",
         "Mesa / Modalidad",
@@ -751,6 +730,15 @@
       ]
     });
 
+    // Índices exactos (1-based) de las filas de resumen en Cierre_Caja
+    var nPedidos = confirmados.length;
+    var rowYape = nPedidos + 3;
+    var rowPlin = nPedidos + 4;
+    var rowEfectivo = nPedidos + 5;
+    var rowTarjeta = nPedidos + 6;
+    var rowPorConfirmar = nPedidos + 7;
+    var rowTotalCaja = nPedidos + 8;
+
     var filasResumen = [
       [],
       ["", "", "", "", "", "RESUMEN YAPE", Number(sumYape.toFixed(2))],
@@ -758,24 +746,219 @@
       ["", "", "", "", "", "RESUMEN EFECTIVO", Number(sumEfectivo.toFixed(2))],
       ["", "", "", "", "", "RESUMEN TARJETA", Number(sumTarjeta.toFixed(2))],
       ["", "", "", "", "", "POR CONFIRMAR", Number(sumPorConfirmar.toFixed(2))],
-      ["", "", "", "", "", "TOTAL VENTAS DEL DÍA (" + confirmados.length + " pedidos)", Number(totalGeneral.toFixed(2))]
+      [
+        "", "", "", "", "",
+        "TOTAL VENTAS DEL DÍA (" + nPedidos + " pedidos)",
+        { t: "n", f: "SUM(G2:G" + (nPedidos + 1) + ")", v: Number(totalGeneral.toFixed(2)) }
+      ]
     ];
 
-    window.XLSX.utils.sheet_add_aoa(ws, filasResumen, { origin: -1 });
-    ws["!cols"] = [
+    window.XLSX.utils.sheet_add_aoa(wsCaja, filasResumen, { origin: -1 });
+    wsCaja["!cols"] = [
       { wch: 8 },
       { wch: 16 },
       { wch: 52 },
       { wch: 24 },
       { wch: 28 },
-      { wch: 22 },
+      { wch: 26 },
       { wch: 14 }
     ];
 
+    // ===== HOJA 2: Resumen_Productos =====
+    var mapaProd = Object.create(null);
+    function acumularProducto(nombre, cantidad, subtotal, equivUnit) {
+      var limpio = String(nombre || "Producto sin nombre").trim();
+      var key = limpio.toLowerCase();
+      if (!mapaProd[key]) {
+        mapaProd[key] = {
+          nombre: limpio,
+          unidades: 0,
+          subtotal: 0,
+          equivUnit: Number.isFinite(Number(equivUnit)) && Number(equivUnit) >= 0 ? Number(equivUnit) : 0
+        };
+      }
+      mapaProd[key].unidades += (Number(cantidad) || 1);
+      mapaProd[key].subtotal += (Number(subtotal) || 0);
+      if (mapaProd[key].equivUnit === 0 && Number(equivUnit) > 0) {
+        mapaProd[key].equivUnit = Number(equivUnit);
+      }
+    }
+
+    confirmados.forEach(function (p) {
+      if (Array.isArray(p.items) && p.items.length > 0) {
+        p.items.forEach(function (it) {
+          acumularProducto(it.nombre, it.cantidad, it.subtotal, it.equivalentePollo);
+        });
+      } else {
+        // Fallback suave para pedidos antiguos sin items_json (equivalentePollo = 0)
+        var partes = String(p.detalle || "Pedido sin desglose").split("|");
+        partes.forEach(function (seg, idx) {
+          var s = seg.trim();
+          if (!s) return;
+          var m = s.match(/^(\d+)x\s+(.+?)(?:\s+—\s+S\/\s*([0-9]+(?:[.,][0-9]{1,2})?))?$/i);
+          if (m) {
+            var c = parseInt(m[1], 10) || 1;
+            var nom = m[2].trim();
+            var sub = m[3] ? parseFloat(m[3].replace(",", ".")) : (partes.length === 1 ? Number(p.total) : 0);
+            acumularProducto(nom, c, sub, 0);
+          } else {
+            acumularProducto(s, 1, idx === 0 && partes.length === 1 ? Number(p.total) : 0, 0);
+          }
+        });
+      }
+    });
+
+    var listaProd = Object.keys(mapaProd).map(function (k) { return mapaProd[k]; });
+    listaProd.sort(function (a, b) {
+      if (b.unidades !== a.unidades) return b.unidades - a.unidades;
+      return b.subtotal - a.subtotal;
+    });
+
+    var aoaProd = [
+      ["Producto", "Unidades Vendidas", "Subtotal Web (S/)", "Equiv. Pollo / Unidad", "Total Pollos Equiv."]
+    ];
+    var totUnid = 0, totSubProd = 0, totPollos = 0;
+
+    listaProd.forEach(function (pr, idx) {
+      var r = idx + 2;
+      var pollosLinea = Number((pr.unidades * pr.equivUnit).toFixed(4));
+      totUnid += pr.unidades;
+      totSubProd += pr.subtotal;
+      totPollos += pollosLinea;
+      aoaProd.push([
+        pr.nombre,
+        pr.unidades,
+        Number(pr.subtotal.toFixed(2)),
+        pr.equivUnit,
+        { t: "n", f: "B" + r + "*D" + r, v: pollosLinea }
+      ]);
+    });
+
+    var mProd = listaProd.length;
+    var rowTotalProd = mProd + 2;
+    aoaProd.push([
+      "TOTAL GENERAL",
+      { t: "n", f: "SUM(B2:B" + (mProd + 1) + ")", v: totUnid },
+      { t: "n", f: "SUM(C2:C" + (mProd + 1) + ")", v: Number(totSubProd.toFixed(2)) },
+      "",
+      { t: "n", f: "SUM(E2:E" + (mProd + 1) + ")", v: Number(totPollos.toFixed(4)) }
+    ]);
+
+    var wsProd = window.XLSX.utils.aoa_to_sheet(aoaProd);
+    wsProd["!cols"] = [
+      { wch: 36 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 20 }
+    ];
+
+    // ===== HOJA 3: Cuadre_Total (Fórmulas Vivas) =====
+    var sumDigitalNoEfectivo = Number((sumYape + sumPlin + sumTarjeta).toFixed(2));
+    var aoaCuadre = [
+      ["Concepto", "Valor", "Referencia / Uso Operativo"],
+      ["BLOQUE A — INGRESOS DEL TURNO", "", "Cruce entre Canal Digital (QR) y Salón/Llamada"],
+      [
+        "Ventas Digitales Confirmadas (Web/QR)",
+        { t: "n", f: "Cierre_Caja!G" + rowTotalCaja, v: Number(totalGeneral.toFixed(2)) },
+        "Automático desde Cierre_Caja"
+      ],
+      [
+        "  • Efectivo Digital Confirmado",
+        { t: "n", f: "Cierre_Caja!G" + rowEfectivo, v: Number(sumEfectivo.toFixed(2)) },
+        "Automático desde Cierre_Caja"
+      ],
+      [
+        "  • Yape + Plin + Tarjeta Digital",
+        { t: "n", f: "Cierre_Caja!G" + rowYape + "+Cierre_Caja!G" + rowPlin + "+Cierre_Caja!G" + rowTarjeta, v: sumDigitalNoEfectivo },
+        "Automático (Yape + Plin + Tarjeta)"
+      ],
+      [
+        "Ventas Directas Salón / Llamada (S/)",
+        0,
+        "[Completar al cierre] Ventas tomadas fuera de la web"
+      ],
+      [
+        "VENTA TOTAL DEL TURNO (S/)",
+        { t: "n", f: "B3+B6", v: Number(totalGeneral.toFixed(2)) },
+        "Fórmula viva = Ventas Digitales + Ventas Directas"
+      ],
+      [],
+      ["BLOQUE B — CAJA NETA EN EFECTIVO (CRUCE CON COMPRAS)", "", "Conciliación de efectivo físico en caja"],
+      [
+        "Egresos del Día en Efectivo — Formato 4 Columnas (S/)",
+        0,
+        "[Completar al cierre] Compras de insumos / gastos en efectivo"
+      ],
+      [
+        "CAJA NETA EN EFECTIVO (Efectivo Digital - Egresos) (S/)",
+        { t: "n", f: "B4-B10", v: Number(sumEfectivo.toFixed(2)) },
+        "Fórmula viva = Efectivo Digital - Egresos"
+      ],
+      [],
+      ["BLOQUE C — CONTROL DE PRODUCCIÓN Y MERMAS (POLLOS)", "", "Auditoría física de pollos horneados vs. vendidos"],
+      [
+        "Pollos Horneados en el Turno (unid.)",
+        0,
+        "[Completar al cierre] Total de pollos horneados"
+      ],
+      [
+        "Pollos Equivalentes Vendidos por Web (unid.)",
+        { t: "n", f: "Resumen_Productos!E" + rowTotalProd, v: Number(totPollos.toFixed(4)) },
+        "Automático desde Resumen_Productos"
+      ],
+      [
+        "Pollos Sobrantes / Merma Física (unid.)",
+        0,
+        "[Completar al cierre] Sobrantes o mermas físicas"
+      ],
+      [
+        "Saldo por Conciliar (Salón/Llamada o Diferencia)",
+        { t: "n", f: "B14-B15-B16", v: Number((-totPollos).toFixed(4)) },
+        "Fórmula viva = Pollos Horneados - Pollos Web - Merma Física"
+      ]
+    ];
+
+    var wsCuadre = window.XLSX.utils.aoa_to_sheet(aoaCuadre);
+    wsCuadre["!cols"] = [
+      { wch: 52 },
+      { wch: 16 },
+      { wch: 48 }
+    ];
+
     var wb = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(wb, ws, "Cierre Diario");
+    window.XLSX.utils.book_append_sheet(wb, wsCaja, "Cierre_Caja");
+    window.XLSX.utils.book_append_sheet(wb, wsProd, "Resumen_Productos");
+    window.XLSX.utils.book_append_sheet(wb, wsCuadre, "Cuadre_Total");
+    return wb;
+  }
+
+  function exportarExcelCierre() {
+    if (typeof window.XLSX === "undefined") {
+      mostrarToast("Librería Excel no disponible (revisa tu conexión a internet).", true);
+      return;
+    }
+
+    var fecha = ($("caja-fecha") && $("caja-fecha").value) || hoyLima();
+    var confirmados = pedidosCaja.filter(function (p) { return p.estado === "confirmado"; });
+
+    if (confirmados.length === 0) {
+      mostrarToast("No hay pedidos confirmados para exportar en " + fecha, true);
+      return;
+    }
+
+    var cntPendientes = pedidosCaja.filter(function (p) { return p.estado === "pendiente"; }).length;
+    if (cntPendientes > 0) {
+      var continuar = window.confirm(
+        "Aún hay " + cntPendientes + " pedido(s) pendiente(s) sin confirmar.\n" +
+        "Solo los pedidos confirmados se incluirán en el Excel.\n\n¿Deseas descargar el cierre de todas formas?"
+      );
+      if (!continuar) return;
+    }
+
+    var wb = construirLibroCierre(confirmados);
     window.XLSX.writeFile(wb, "Cierre_" + LOCAL_ID + "_" + fecha + ".xlsx");
-    mostrarToast("📥 Excel descargado (" + confirmados.length + " confirmados)");
+    mostrarToast("📥 Excel de 3 hojas descargado (" + confirmados.length + " confirmados)");
   }
 
   function renderPanel() {
@@ -1086,6 +1269,14 @@
         actualizarLocalSaas(loc.local, { pin: nuevo.trim() });
       };
 
+      var btnBackup = document.createElement("button");
+      btnBackup.type = "button";
+      btnBackup.className = "btn-saas";
+      btnBackup.textContent = "💾 Respaldo JSON";
+      btnBackup.onclick = function () {
+        descargarRespaldoCatalogo(loc.local);
+      };
+
       var linkCarta = document.createElement("a");
       linkCarta.className = "btn-saas";
       linkCarta.href = "/?local=" + encodeURIComponent(loc.local) + "&mesa=1";
@@ -1099,11 +1290,42 @@
 
       acc.appendChild(btnEstado);
       acc.appendChild(btnPin);
+      acc.appendChild(btnBackup);
       acc.appendChild(linkCarta);
       acc.appendChild(linkAdmin);
       card.appendChild(acc);
       cont.appendChild(card);
     });
+  }
+
+  function descargarRespaldoCatalogo(slug) {
+    if (userRole !== "superadmin") return;
+    fetch("/api/admin/catalogo?local=" + encodeURIComponent(slug), {
+      headers: { "Authorization": "Bearer " + adminPin }
+    })
+      .then(function (r) {
+        return r.json().then(function (d) { return { ok: r.ok, data: d }; });
+      })
+      .then(function (res) {
+        if (!res.ok || !res.data.ok || !res.data.catalogo) {
+          mostrarToast((res.data && res.data.error) || "No se pudo descargar el respaldo", true);
+          return;
+        }
+        var jsonStr = JSON.stringify(res.data.catalogo, null, 2);
+        var blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "backup_catalogo_" + slug + "_" + hoyLima() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        mostrarToast("💾 Respaldo descargado: " + slug);
+      })
+      .catch(function () {
+        mostrarToast("Error de conexión al respaldar catálogo", true);
+      });
   }
 
   function actualizarLocalSaas(localSlug, cambios) {

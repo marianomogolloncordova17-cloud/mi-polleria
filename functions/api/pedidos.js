@@ -20,6 +20,44 @@ function generarIdCorto() {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase();
 }
 
+function sanitizarItems(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    return [];
+  }
+  return rawItems
+    .slice(0, 50)
+    .map((it) => {
+      if (!it || typeof it !== "object") return null;
+      const nombre = String(it.nombre || "").trim().slice(0, 80);
+      if (!nombre) return null;
+      const cantRaw = Number(it.cantidad);
+      const cantidad = Number.isFinite(cantRaw) && cantRaw > 0 ? Math.floor(cantRaw) : 1;
+      const puRaw = Number(it.precioUnitario);
+      const subRaw = Number(it.subtotal);
+      let precioUnitario = Number.isFinite(puRaw) && puRaw >= 0 ? Number(puRaw.toFixed(2)) : 0;
+      let subtotal = Number.isFinite(subRaw) && subRaw >= 0
+        ? Number(subRaw.toFixed(2))
+        : Number((precioUnitario * cantidad).toFixed(2));
+      if (precioUnitario === 0 && subtotal > 0) {
+        precioUnitario = Number((subtotal / cantidad).toFixed(2));
+      }
+      const eqRaw = Number(it.equivalentePollo);
+      const equivalentePollo = Number.isFinite(eqRaw) && eqRaw >= 0 ? Number(eqRaw.toFixed(4)) : 0;
+      return {
+        id: String(it.id || "").trim().slice(0, 40),
+        nombre,
+        cantidad,
+        precioUnitario,
+        subtotal,
+        variante: String(it.variante || it.opcionesLabel || "").trim().slice(0, 80),
+        extra: String(it.extra || "").trim().slice(0, 80),
+        categoria: String(it.categoria || "").trim().slice(0, 50),
+        equivalentePollo
+      };
+    })
+    .filter(Boolean);
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -83,20 +121,20 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: "Total inválido." }, 400);
   }
 
+  const itemsSanitizados = sanitizarItems(payload.items);
+  const itemsJson = JSON.stringify(itemsSanitizados);
+
   let detalle = "";
-  if (Array.isArray(payload.items) && payload.items.length > 0) {
-    detalle = payload.items
+  if (typeof payload.detalle === "string" && payload.detalle.trim() !== "") {
+    detalle = payload.detalle.trim().slice(0, 600);
+  } else if (itemsSanitizados.length > 0) {
+    detalle = itemsSanitizados
       .map((it) => {
-        const cant = Number(it.cantidad) || 1;
-        const nombre = String(it.nombre || "").trim();
-        const ops = it.opcionesLabel ? ` (${String(it.opcionesLabel).trim()})` : "";
-        const sub = Number(it.subtotal);
-        const subTxt = Number.isFinite(sub) ? ` — S/ ${sub.toFixed(2)}` : "";
-        return `${cant}x ${nombre}${ops}${subTxt}`;
+        const opsPartes = [it.variante, it.extra].filter(Boolean);
+        const ops = opsPartes.length ? ` (${opsPartes.join(", ")})` : "";
+        return `${it.cantidad}x ${it.nombre}${ops} — S/ ${it.subtotal.toFixed(2)}`;
       })
       .join(" | ");
-  } else if (typeof payload.detalle === "string") {
-    detalle = payload.detalle.trim();
   }
 
   if (!detalle) {
@@ -122,8 +160,8 @@ export async function onRequestPost(context) {
 
   await env.PEDIDOS_DB.prepare(
     `INSERT INTO pedidos (
-      id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?)`
+      id, local_id, fecha, hora, mesa, detalle, nota, bonus, metodo_pago, total, estado, created_at, items_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente', ?, ?)`
   )
     .bind(
       id,
@@ -136,7 +174,8 @@ export async function onRequestPost(context) {
       bonus,
       metodoPago,
       totalRedondeado,
-      createdAt
+      createdAt,
+      itemsJson
     )
     .run();
 
@@ -146,6 +185,7 @@ export async function onRequestPost(context) {
     hora,
     mesa,
     detalle,
+    items: itemsSanitizados,
     nota,
     bonus,
     metodoPago,

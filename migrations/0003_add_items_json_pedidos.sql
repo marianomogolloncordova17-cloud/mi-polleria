@@ -1,0 +1,1 @@
+ALTER TABLE pedidos ADD COLUMN items_json TEXT NOT NULL DEFAULT '[]';
