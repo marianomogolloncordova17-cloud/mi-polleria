@@ -721,6 +721,7 @@
     observarReveals();
 
     mostrarPantalla("pantalla-lista");
+    observarPromoSpider();
     actualizarBotonFlotante();
   }
 
@@ -743,10 +744,20 @@
     }
 
     // Máximo 1 badge destacado por categoría para conservar jerarquía visual.
-    if (!agotado && permitirBadge && item.destacado) {
+    // La tarjeta de Promoción Relámpago siempre conserva su insignia estilo sticker.
+    var textoBadge = item.destacado || "";
+    if (!textoBadge && esItemPromo) {
+      if (precioAntes && precioAntes > item.precio) {
+        var ahorroPromo = precioAntes - item.precio;
+        textoBadge = "AHORRA S/ " + (ahorroPromo % 1 === 0 ? ahorroPromo : ahorroPromo.toFixed(2));
+      } else {
+        textoBadge = "PROMO RELÁMPAGO";
+      }
+    }
+    if (!agotado && textoBadge && (esItemPromo || permitirBadge)) {
       var badge = document.createElement("span");
       badge.className = "badge-destacado";
-      badge.textContent = item.destacado;
+      badge.textContent = textoBadge;
       tarjeta.appendChild(badge);
     }
 
@@ -2063,6 +2074,48 @@
     elementos.forEach(function (el) {
       revealObs.observe(el);
     });
+  }
+
+  // ---------- Disparo único Spider-Verse en Promoción Relámpago ----------
+
+  var promoSpiderObs = null;
+
+  function observarPromoSpider() {
+    var tarjeta = $("tarjeta-promo-dia");
+
+    if (!tarjeta || tarjeta.classList.contains("tarjeta-agotada")) {
+      return;
+    }
+
+    if (promoSpiderObs) {
+      promoSpiderObs.disconnect();
+      promoSpiderObs = null;
+    }
+
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducido) {
+      return;
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      tarjeta.classList.add("promo-spider-burst");
+      return;
+    }
+
+    promoSpiderObs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.classList.add("promo-spider-burst");
+          if (promoSpiderObs) {
+            promoSpiderObs.unobserve(en.target);
+          }
+        }
+      });
+    }, { threshold: 0.25 });
+
+    promoSpiderObs.observe(tarjeta);
   }
 
   // ---------- Arranque (Orden 3a) ----------
