@@ -1834,41 +1834,41 @@ input:focus {
   transform-origin: left center;
 }
 
-/* Tiempo 1: micro-corte horizontal (0.2s) + estallido en pasos secos (~0.45s), 1 sola vez */
+/* Tiempo 1: micro-corte horizontal (0.28s) + estallido en pasos secos (~0.6s), 1 sola vez por disparo */
 #promo-dia.promo-spider-burst::before {
   animation:
-    spider-banner-before 0.45s steps(3, end) 1 forwards,
-    spider-banner-slice-before 0.2s steps(3, end) 1 forwards;
+    spider-banner-before 0.6s steps(3, end) 1 forwards,
+    spider-banner-slice-before 0.28s steps(3, end) 1 forwards;
 }
 
 #promo-dia.promo-spider-burst::after {
   animation:
-    spider-banner-after 0.45s steps(3, end) 1 forwards,
-    spider-banner-slice-after 0.2s steps(3, end) 1 forwards;
+    spider-banner-after 0.6s steps(3, end) 1 forwards,
+    spider-banner-slice-after 0.28s steps(3, end) 1 forwards;
 }
 
 #promo-dia.promo-spider-burst .pd-kick {
   animation:
-    spider-kick-pop 0.42s steps(3, end) 1 forwards,
-    spider-kick-slice 0.2s steps(3, end) 1 forwards;
+    spider-kick-pop 0.56s steps(3, end) 1 forwards,
+    spider-kick-slice 0.28s steps(3, end) 1 forwards;
 }
 
 /* Disparo opcional en hover para escritorio con puntero fino (sin bucle infinito) */
 @media (hover: hover) and (pointer: fine) {
   #promo-dia:hover::before {
     animation:
-      spider-banner-before-hover 0.42s steps(3, end) 1 forwards,
-      spider-banner-slice-before-hover 0.2s steps(3, end) 1 forwards;
+      spider-banner-before-hover 0.6s steps(3, end) 1 forwards,
+      spider-banner-slice-before-hover 0.28s steps(3, end) 1 forwards;
   }
   #promo-dia:hover::after {
     animation:
-      spider-banner-after-hover 0.42s steps(3, end) 1 forwards,
-      spider-banner-slice-after-hover 0.2s steps(3, end) 1 forwards;
+      spider-banner-after-hover 0.6s steps(3, end) 1 forwards,
+      spider-banner-slice-after-hover 0.28s steps(3, end) 1 forwards;
   }
   #promo-dia:hover .pd-kick {
     animation:
-      spider-kick-pop-hover 0.4s steps(3, end) 1 forwards,
-      spider-kick-slice-hover 0.2s steps(3, end) 1 forwards;
+      spider-kick-pop-hover 0.56s steps(3, end) 1 forwards,
+      spider-kick-slice-hover 0.28s steps(3, end) 1 forwards;
   }
 }
 
@@ -1962,5 +1962,247 @@ input:focus {
   }
   #promo-dia .pd-kick {
     transform: rotate(-2deg);
+  }
+}
+
+/* ============================================================
+   MÓDULO 1 — PALABRAS CLAVE STOP-MOTION TIPO "LOKI"
+   Aplicado EXCLUSIVAMENTE a estas 4 etiquetas de tarjetas:
+     1) AHORRA [S/ 2]
+     2) PARA [GRUPOS]
+     3) PARA [COMPARTIR]
+     4) [REFRESCANTE]
+   Paleta 100% existente: --color-primario, --color-naranja,
+   --tinta-oscura, --color-oro / #FFE18A y #FFFFFF.
+   Cero peticiones HTTP extra y CLS = 0 (cajas de ancho fijo).
+   ============================================================ */
+.badge-destacado:has(.loki-word) {
+  cursor: pointer;
+}
+
+.loki-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.loki-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.74em;
+  height: 1.25em;
+  line-height: 1;
+  text-align: center;
+  border-radius: 3px;
+  border: 1.5px solid transparent;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.loki-char--narrow {
+  width: 0.54em;
+}
+
+.loki-space {
+  display: inline-block;
+  width: 0.26em;
+}
+
+/* Ráfaga stop-motion (~2.0-2.4s) disparada por IntersectionObserver, pulso cada 6s o toque */
+.loki-word.loki-scroll.loki-active .loki-char {
+  animation: loki-badge-cut var(--loki-dur, 0.6s) steps(1, end) var(--loki-delay, 0ms) 3 forwards;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-producto:hover .loki-word.loki-scroll .loki-char {
+    animation: loki-badge-cut-hover var(--loki-dur, 0.6s) steps(1, end) var(--loki-delay, 0ms) 3 forwards;
+  }
+}
+
+@keyframes loki-badge-cut {
+  0% {
+    background: var(--tinta-oscura);
+    color: #FFE18A;
+    border-color: #FFE18A;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    transform: translateY(-1px) rotate(-4deg) scale(1.05);
+  }
+  28% {
+    background: #FFFFFF;
+    color: var(--color-primario);
+    border-color: var(--tinta-oscura);
+    font-family: "Courier New", ui-monospace, monospace;
+    font-style: normal;
+    transform: translateY(1px) rotate(3deg) scale(0.96);
+  }
+  56% {
+    background: var(--color-oro);
+    color: var(--tinta-oscura);
+    border-color: var(--tinta-oscura);
+    font-family: "Arial Black", Impact, system-ui, sans-serif;
+    font-style: normal;
+    transform: rotate(-2deg) scale(1.06);
+  }
+  82%, 100% {
+    background: transparent;
+    color: #FFFFFF;
+    border-color: transparent;
+    font-family: inherit;
+    font-style: normal;
+    transform: none;
+  }
+}
+
+@keyframes loki-badge-cut-hover {
+  0% {
+    background: var(--tinta-oscura);
+    color: #FFE18A;
+    border-color: #FFE18A;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    transform: translateY(-1px) rotate(-4deg) scale(1.05);
+  }
+  28% {
+    background: #FFFFFF;
+    color: var(--color-primario);
+    border-color: var(--tinta-oscura);
+    font-family: "Courier New", ui-monospace, monospace;
+    font-style: normal;
+    transform: translateY(1px) rotate(3deg) scale(0.96);
+  }
+  56% {
+    background: var(--color-oro);
+    color: var(--tinta-oscura);
+    border-color: var(--tinta-oscura);
+    font-family: "Arial Black", Impact, system-ui, sans-serif;
+    font-style: normal;
+    transform: rotate(-2deg) scale(1.06);
+  }
+  82%, 100% {
+    background: transparent;
+    color: #FFFFFF;
+    border-color: transparent;
+    font-family: inherit;
+    font-style: normal;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loki-word.loki-scroll.loki-active .loki-char,
+  .tarjeta-producto:hover .loki-word.loki-scroll .loki-char {
+    animation: none !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    font-family: inherit !important;
+    font-style: normal !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================
+   MÓDULO 2 — MASCOTA "BRASITA" EN CABECERA DE OPINIONES
+   Spritesheet WebP 900×180 (5 cuadros 180×180), carga diferida,
+   cortes secos steps(1, end), CLS = 0 y 0 overflow-x móvil.
+   ============================================================ */
+.resenas-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.resenas-head-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.resenas-head-info .mk-titulo {
+  width: 100%;
+}
+
+.brasita-marco {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 16px;
+  border: 2px solid var(--borde-suave);
+  background: #FAF6F2;
+  box-shadow: 0 4px 12px rgba(120, 40, 20, 0.1);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.brasita-marco:active {
+  transform: scale(0.96);
+}
+
+@media (min-width: 768px) {
+  .brasita-marco {
+    width: 108px;
+    height: 108px;
+  }
+}
+
+.brasita-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  background-position: 0% 0%;
+}
+
+.brasita-marco.brasita-cargada .brasita-sprite {
+  background-image: url("/assets/brasita-spritesheet.webp");
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  background-position: 0% 0%;
+}
+
+.brasita-marco.brasita-cargada.brasita-burst .brasita-sprite {
+  animation: brasita-stopmotion 1.05s steps(1, end) 1 forwards;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brasita-marco.brasita-cargada:hover .brasita-sprite {
+    animation: brasita-stopmotion-hover 1.05s steps(1, end) 1 forwards;
+  }
+}
+
+@keyframes brasita-stopmotion {
+  0%        { background-position: 0% 0%;   transform: none; }
+  16%       { background-position: 25% 0%;  transform: rotate(-2deg) scale(1.03); }
+  32%       { background-position: 50% 0%;  transform: rotate(2deg) scale(0.98); }
+  48%       { background-position: 75% 0%;  transform: rotate(-1.5deg) scale(1.03); }
+  64%       { background-position: 100% 0%; transform: scale(1.06) rotate(1.5deg); }
+  92%, 100% { background-position: 0% 0%;   transform: none; }
+}
+
+@keyframes brasita-stopmotion-hover {
+  0%        { background-position: 0% 0%;   transform: none; }
+  16%       { background-position: 25% 0%;  transform: rotate(-2deg) scale(1.03); }
+  32%       { background-position: 50% 0%;  transform: rotate(2deg) scale(0.98); }
+  48%       { background-position: 75% 0%;  transform: rotate(-1.5deg) scale(1.03); }
+  64%       { background-position: 100% 0%; transform: scale(1.06) rotate(1.5deg); }
+  92%, 100% { background-position: 0% 0%;   transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brasita-marco.brasita-cargada.brasita-burst .brasita-sprite,
+  .brasita-marco.brasita-cargada:hover .brasita-sprite {
+    animation: none !important;
+    background-position: 0% 0% !important;
+    transform: none !important;
   }
 }

@@ -70,11 +70,16 @@
       <!-- Reseñas Reales en D1 (siempre disponible por local) -->
       <section class="mk-seccion resenas-seccion" id="seccion-resenas">
         <div class="resenas-head">
-          <div>
-            <h3 class="mk-titulo" style="margin:0 0 2px;">⭐ Opiniones reales</h3>
-            <p class="resenas-resumen" id="resenas-resumen">Cargando opiniones...</p>
+          <div class="resenas-head-main">
+            <button type="button" id="brasita-mascota" class="brasita-marco" aria-label="Brasita, mascota de Pollería Las Brasas" title="Toca a Brasita" hidden>
+              <span class="brasita-sprite" aria-hidden="true"></span>
+            </button>
+            <div class="resenas-head-info">
+              <h3 class="mk-titulo" style="margin:0 0 2px;">⭐ Opiniones reales</h3>
+              <p class="resenas-resumen" id="resenas-resumen">Cargando opiniones...</p>
+              <button type="button" id="btn-abrir-resena" class="btn-dejar-resena">✍️ Dejar mi opinión</button>
+            </div>
           </div>
-          <button type="button" id="btn-abrir-resena" class="btn-dejar-resena">✍️ Dejar mi opinión</button>
         </div>
 
         <div id="resena-cooldown" class="resena-cooldown" hidden>

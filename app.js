@@ -743,6 +743,8 @@
 
     mostrarPantalla("pantalla-lista");
     observarPromoSpider();
+    observarLokiPalabras();
+    inicializarBrasita();
     actualizarBotonFlotante();
   }
 
@@ -768,7 +770,7 @@
     if (!agotado && permitirBadge && item.destacado) {
       var badge = document.createElement("span");
       badge.className = "badge-destacado";
-      badge.textContent = item.destacado;
+      renderTextoBadgeConLoki(badge, item.destacado);
       tarjeta.appendChild(badge);
     }
 
@@ -1957,6 +1959,7 @@
           form.hidden = true;
           cooldownEl.hidden = false;
           mostrarToast("⭐ ¡Gracias por tu opinión!");
+          celebrarBrasita();
           cargarResenasReales(true);
         })
         .catch(function () {
@@ -2087,50 +2090,571 @@
     });
   }
 
-  // ---------- Disparo único Spider-Verse en banner de Promoción Relámpago ----------
+  // ---------- Pulso perceptible Spider-Verse en banner de Promoción Relámpago ----------
 
   var promoSpiderObs = null;
+  var promoSpiderInitTimer = null;
+  var promoSpiderInterval = null;
+  var promoSpiderVisible = false;
+  var promoSpiderYaMostro = false;
+  var promoSpiderListenerListo = false;
+
+  function limpiarTimersPromoSpider() {
+    if (promoSpiderInitTimer) {
+      clearTimeout(promoSpiderInitTimer);
+      promoSpiderInitTimer = null;
+    }
+    if (promoSpiderInterval) {
+      clearInterval(promoSpiderInterval);
+      promoSpiderInterval = null;
+    }
+  }
+
+  function dispararRafagaPromoSpider(banner) {
+    if (!banner || banner.hidden || document.hidden) {
+      return;
+    }
+    banner.classList.remove("promo-spider-burst");
+    void banner.offsetWidth;
+    banner.classList.add("promo-spider-burst");
+  }
+
+  function iniciarPulsoPromoSpider(banner) {
+    limpiarTimersPromoSpider();
+    if (!banner || banner.hidden || document.hidden) {
+      return;
+    }
+
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido) {
+      return;
+    }
+
+    if (!promoSpiderYaMostro) {
+      promoSpiderYaMostro = true;
+      promoSpiderInitTimer = setTimeout(function () {
+        promoSpiderInitTimer = null;
+        if (promoSpiderVisible && !document.hidden && !banner.hidden) {
+          dispararRafagaPromoSpider(banner);
+        }
+      }, 350);
+    } else {
+      dispararRafagaPromoSpider(banner);
+    }
+
+    promoSpiderInterval = setInterval(function () {
+      if (promoSpiderVisible && !document.hidden && !banner.hidden) {
+        dispararRafagaPromoSpider(banner);
+      } else {
+        limpiarTimersPromoSpider();
+      }
+    }, 6000);
+  }
 
   function observarPromoSpider() {
     var banner = $("promo-dia");
 
-    if (!banner || banner.hidden) {
-      return;
-    }
-
+    limpiarTimersPromoSpider();
     if (promoSpiderObs) {
       promoSpiderObs.disconnect();
       promoSpiderObs = null;
+    }
+
+    if (!banner || banner.hidden) {
+      promoSpiderVisible = false;
+      return;
     }
 
     var reducido = window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (reducido) {
+      banner.classList.remove("promo-spider-burst");
       return;
     }
 
-    if (banner.classList.contains("promo-spider-burst")) {
-      return;
+    if (!promoSpiderListenerListo) {
+      promoSpiderListenerListo = true;
+
+      document.addEventListener("visibilitychange", function () {
+        var b = $("promo-dia");
+        if (document.hidden) {
+          limpiarTimersPromoSpider();
+        } else if (promoSpiderVisible && b && !b.hidden) {
+          iniciarPulsoPromoSpider(b);
+        }
+      });
+
+      banner.addEventListener("click", function (ev) {
+        if (ev.target && typeof ev.target.closest === "function" && ev.target.closest("#pd-boton")) {
+          return;
+        }
+        var red = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (red || banner.hidden) {
+          return;
+        }
+        dispararRafagaPromoSpider(banner);
+        if (promoSpiderVisible && !document.hidden) {
+          limpiarTimersPromoSpider();
+          promoSpiderInterval = setInterval(function () {
+            if (promoSpiderVisible && !document.hidden && !banner.hidden) {
+              dispararRafagaPromoSpider(banner);
+            } else {
+              limpiarTimersPromoSpider();
+            }
+          }, 6000);
+        }
+      });
     }
 
     if (!("IntersectionObserver" in window)) {
-      banner.classList.add("promo-spider-burst");
+      promoSpiderVisible = true;
+      iniciarPulsoPromoSpider(banner);
       return;
     }
 
     promoSpiderObs = new IntersectionObserver(function (entradas) {
       entradas.forEach(function (en) {
         if (en.isIntersecting) {
-          en.target.classList.add("promo-spider-burst");
-          if (promoSpiderObs) {
-            promoSpiderObs.unobserve(en.target);
-          }
+          promoSpiderVisible = true;
+          iniciarPulsoPromoSpider(en.target);
+        } else {
+          promoSpiderVisible = false;
+          limpiarTimersPromoSpider();
         }
       });
     }, { threshold: 0.25 });
 
     promoSpiderObs.observe(banner);
+  }
+
+  // ---------- Efecto stop-motion "Loki" en las 4 etiquetas de tarjetas ----------
+
+  var LOKI_DELAYS_MS = [0, 90, 170, 50, 140, 210, 80, 160];
+  var LOKI_DURS_S = ["0.54s", "0.64s", "0.58s", "0.68s", "0.56s", "0.62s", "0.60s", "0.66s"];
+  var lokiObs = null;
+  var lokiEstados = [];
+  var lokiVisListenerListo = false;
+
+  function crearPalabraLoki(texto, claseExtra) {
+    var wrap = document.createElement("span");
+    wrap.className = "loki-word" + (claseExtra ? " " + claseExtra : "");
+    wrap.setAttribute("aria-hidden", "true");
+
+    var str = String(texto || "");
+    var idxChar = 0;
+
+    for (var i = 0; i < str.length; i++) {
+      var ch = str.charAt(i);
+      if (ch === " ") {
+        var sp = document.createElement("span");
+        sp.className = "loki-space";
+        sp.textContent = "\u00A0";
+        wrap.appendChild(sp);
+        continue;
+      }
+      var cel = document.createElement("span");
+      var esAngosto = (ch === "/" || ch === "." || ch === "I" || ch === "1");
+      cel.className = "loki-char" + (esAngosto ? " loki-char--narrow" : "");
+      cel.textContent = ch;
+      cel.style.setProperty("--loki-delay", LOKI_DELAYS_MS[idxChar % LOKI_DELAYS_MS.length] + "ms");
+      cel.style.setProperty("--loki-dur", LOKI_DURS_S[idxChar % LOKI_DURS_S.length]);
+      wrap.appendChild(cel);
+      idxChar++;
+    }
+
+    return wrap;
+  }
+
+  function renderTextoBadgeConLoki(badgeEl, texto) {
+    var str = String(texto || "").trim();
+    var prefijo = "";
+    var palabra = "";
+
+    var mAhorra = str.match(/^(AHORRA\s+)(S\/\s*\d+(?:[.,]\d{1,2})?)$/i);
+    var mPara = str.match(/^(PARA\s+)(GRUPOS|COMPARTIR)$/i);
+    var mRefr = str.match(/^(REFRESCANTE)$/i);
+
+    if (mAhorra) {
+      prefijo = mAhorra[1];
+      palabra = mAhorra[2];
+    } else if (mPara) {
+      prefijo = mPara[1];
+      palabra = mPara[2];
+    } else if (mRefr) {
+      palabra = mRefr[1];
+    } else {
+      badgeEl.textContent = str;
+      return;
+    }
+
+    badgeEl.innerHTML = "";
+    badgeEl.setAttribute("aria-label", str);
+
+    if (prefijo) {
+      var sPref = document.createElement("span");
+      sPref.setAttribute("aria-hidden", "true");
+      sPref.textContent = prefijo;
+      badgeEl.appendChild(sPref);
+    }
+
+    badgeEl.appendChild(crearPalabraLoki(palabra, "loki-scroll"));
+  }
+
+  function limpiarTimersEstadoLoki(st) {
+    if (st.initTimer) {
+      clearTimeout(st.initTimer);
+      st.initTimer = null;
+    }
+    if (st.interval) {
+      clearInterval(st.interval);
+      st.interval = null;
+    }
+  }
+
+  function dispararRafagaLoki(el) {
+    if (!el || document.hidden) {
+      return;
+    }
+    el.classList.remove("loki-active");
+    void el.offsetWidth;
+    el.classList.add("loki-active");
+  }
+
+  function iniciarPulsoLokiEstado(st) {
+    limpiarTimersEstadoLoki(st);
+    if (!st || !st.el || document.hidden) {
+      return;
+    }
+
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido) {
+      return;
+    }
+
+    if (!st.yaMostro) {
+      st.yaMostro = true;
+      st.initTimer = setTimeout(function () {
+        st.initTimer = null;
+        if (st.visible && !document.hidden) {
+          dispararRafagaLoki(st.el);
+        }
+      }, 350);
+    } else {
+      dispararRafagaLoki(st.el);
+    }
+
+    st.interval = setInterval(function () {
+      if (st.visible && !document.hidden) {
+        dispararRafagaLoki(st.el);
+      } else {
+        limpiarTimersEstadoLoki(st);
+      }
+    }, 6000);
+  }
+
+  function observarLokiPalabras() {
+    lokiEstados.forEach(limpiarTimersEstadoLoki);
+    lokiEstados = [];
+
+    if (lokiObs) {
+      lokiObs.disconnect();
+      lokiObs = null;
+    }
+
+    var palabras = document.querySelectorAll(".loki-word.loki-scroll");
+    if (!palabras.length) {
+      return;
+    }
+
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reducido) {
+      palabras.forEach(function (el) {
+        el.classList.remove("loki-active");
+      });
+      return;
+    }
+
+    var mapaEstados = typeof WeakMap === "function" ? new WeakMap() : null;
+
+    palabras.forEach(function (el) {
+      var badge = el.parentElement;
+      var st = {
+        el: el,
+        visible: false,
+        yaMostro: false,
+        initTimer: null,
+        interval: null
+      };
+      lokiEstados.push(st);
+      if (mapaEstados) {
+        mapaEstados.set(el, st);
+      }
+
+      if (badge) {
+        badge.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var red = window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (red || document.hidden) {
+            return;
+          }
+          dispararRafagaLoki(st.el);
+          if (st.visible) {
+            limpiarTimersEstadoLoki(st);
+            st.interval = setInterval(function () {
+              if (st.visible && !document.hidden) {
+                dispararRafagaLoki(st.el);
+              } else {
+                limpiarTimersEstadoLoki(st);
+              }
+            }, 6000);
+          }
+        });
+      }
+    });
+
+    if (!lokiVisListenerListo) {
+      lokiVisListenerListo = true;
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          lokiEstados.forEach(limpiarTimersEstadoLoki);
+        } else {
+          lokiEstados.forEach(function (st) {
+            if (st.visible) {
+              iniciarPulsoLokiEstado(st);
+            }
+          });
+        }
+      });
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      lokiEstados.forEach(function (st) {
+        st.visible = true;
+        iniciarPulsoLokiEstado(st);
+      });
+      return;
+    }
+
+    lokiObs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) {
+        var st = mapaEstados
+          ? mapaEstados.get(en.target)
+          : lokiEstados.filter(function (x) { return x.el === en.target; })[0];
+        if (!st) return;
+
+        if (en.isIntersecting) {
+          st.visible = true;
+          iniciarPulsoLokiEstado(st);
+        } else {
+          st.visible = false;
+          limpiarTimersEstadoLoki(st);
+        }
+      });
+    }, { threshold: 0.25 });
+
+    lokiEstados.forEach(function (st) {
+      lokiObs.observe(st.el);
+    });
+  }
+
+  // ---------- Mascota "Brasita" en cabecera de opiniones (Módulo 2) ----------
+
+  var brasitaLazyObs = null;
+  var brasitaVisObs = null;
+  var brasitaInitTimer = null;
+  var brasitaInterval = null;
+  var brasitaVisible = false;
+  var brasitaYaMostro = false;
+  var brasitaUltimoDisparo = 0;
+  var brasitaListenersListos = false;
+
+  function limpiarTimersBrasita() {
+    if (brasitaInitTimer) {
+      clearTimeout(brasitaInitTimer);
+      brasitaInitTimer = null;
+    }
+    if (brasitaInterval) {
+      clearInterval(brasitaInterval);
+      brasitaInterval = null;
+    }
+  }
+
+  function dispararRafagaBrasita(forzar) {
+    var btn = $("brasita-mascota");
+    if (!btn || btn.hidden || document.hidden) {
+      return;
+    }
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido) {
+      return;
+    }
+    var ahora = Date.now();
+    if (!forzar && (ahora - brasitaUltimoDisparo) < 700) {
+      return;
+    }
+    brasitaUltimoDisparo = ahora;
+    btn.classList.add("brasita-cargada");
+    btn.classList.remove("brasita-burst");
+    void btn.offsetWidth;
+    btn.classList.add("brasita-burst");
+  }
+
+  function celebrarBrasita() {
+    var btn = $("brasita-mascota");
+    if (!btn || btn.hidden) {
+      return;
+    }
+    dispararRafagaBrasita(true);
+  }
+
+  function iniciarPulsoBrasita() {
+    limpiarTimersBrasita();
+    var btn = $("brasita-mascota");
+    if (!btn || btn.hidden || document.hidden) {
+      return;
+    }
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido) {
+      return;
+    }
+
+    if (!brasitaYaMostro) {
+      brasitaYaMostro = true;
+      brasitaInitTimer = setTimeout(function () {
+        brasitaInitTimer = null;
+        if (brasitaVisible && !document.hidden && !btn.hidden) {
+          dispararRafagaBrasita(true);
+        }
+      }, 350);
+    } else {
+      dispararRafagaBrasita(false);
+    }
+
+    brasitaInterval = setInterval(function () {
+      if (brasitaVisible && !document.hidden && !btn.hidden) {
+        dispararRafagaBrasita(true);
+      } else {
+        limpiarTimersBrasita();
+      }
+    }, 6000);
+  }
+
+  function inicializarBrasita() {
+    var btn = $("brasita-mascota");
+    var seccion = $("seccion-resenas");
+    if (!btn || !seccion) {
+      return;
+    }
+
+    limpiarTimersBrasita();
+    if (brasitaLazyObs) {
+      brasitaLazyObs.disconnect();
+      brasitaLazyObs = null;
+    }
+    if (brasitaVisObs) {
+      brasitaVisObs.disconnect();
+      brasitaVisObs = null;
+    }
+
+    var localId = (LOCAL && LOCAL.id) ? String(LOCAL.id).toLowerCase() : (leerParametros().local || "demo");
+    var mk = (LOCAL && LOCAL.marketing) || {};
+    var mostrar = (mk.mascota === false) ? false : (localId === "demo" || mk.mascota === true);
+
+    if (!mostrar) {
+      btn.hidden = true;
+      brasitaVisible = false;
+      return;
+    }
+
+    btn.hidden = false;
+
+    if (!brasitaListenersListos) {
+      brasitaListenersListos = true;
+
+      btn.addEventListener("click", function () {
+        dispararRafagaBrasita(false);
+        if (brasitaVisible && !document.hidden) {
+          limpiarTimersBrasita();
+          brasitaInterval = setInterval(function () {
+            if (brasitaVisible && !document.hidden && !btn.hidden) {
+              dispararRafagaBrasita(true);
+            } else {
+              limpiarTimersBrasita();
+            }
+          }, 6000);
+        }
+      });
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          limpiarTimersBrasita();
+        } else if (brasitaVisible && !btn.hidden) {
+          iniciarPulsoBrasita();
+        }
+      });
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      btn.classList.add("brasita-cargada");
+      brasitaVisible = true;
+      iniciarPulsoBrasita();
+      return;
+    }
+
+    // Carga diferida del spritesheet al acercarse al viewport (con fallback inmediato si ya está cerca)
+    var rectSeccion = typeof seccion.getBoundingClientRect === "function"
+      ? seccion.getBoundingClientRect()
+      : null;
+    var limiteCarga = (window.innerHeight || 800) + 300;
+    if (rectSeccion && rectSeccion.top <= limiteCarga) {
+      btn.classList.add("brasita-cargada");
+    } else {
+      try {
+        brasitaLazyObs = new IntersectionObserver(function (entradas) {
+          entradas.forEach(function (en) {
+            if (en.isIntersecting) {
+              btn.classList.add("brasita-cargada");
+              if (brasitaLazyObs) {
+                brasitaLazyObs.unobserve(en.target);
+              }
+            }
+          });
+        }, { rootMargin: "300px 0px" });
+        brasitaLazyObs.observe(seccion);
+      } catch (errLazy) {
+        btn.classList.add("brasita-cargada");
+      }
+    }
+
+    var reducido = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido) {
+      btn.classList.remove("brasita-burst");
+      return;
+    }
+
+    // Pulso periódico cada 6s solo mientras la sección de opiniones está en pantalla
+    brasitaVisObs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (en) {
+        if (en.isIntersecting) {
+          brasitaVisible = true;
+          iniciarPulsoBrasita();
+        } else {
+          brasitaVisible = false;
+          limpiarTimersBrasita();
+        }
+      });
+    }, { threshold: 0.25 });
+    brasitaVisObs.observe(seccion);
   }
 
   // ---------- Arranque (Orden 3a) ----------
