@@ -266,14 +266,7 @@
           <div class="campos-grid">
             <div class="campo">
               <label for="promo-hora">Hora fin</label>
-              <select id="promo-hora">
-                <option value="18">18:00</option>
-                <option value="19">19:00</option>
-                <option value="20">20:00</option>
-                <option value="21">21:00</option>
-                <option value="22">22:00</option>
-                <option value="23">23:00</option>
-              </select>
+              <input type="time" id="promo-hora" value="23:00" min="00:00" max="23:59" required>
             </div>
             <div class="campo">
               <label for="promo-precio">Precio (S/)</label>
@@ -961,6 +954,28 @@
     mostrarToast("📥 Excel de 3 hojas descargado (" + confirmados.length + " confirmados)");
   }
 
+  function normalizarHoraFin(valor) {
+    if (typeof valor === "string") {
+      var limpio = valor.trim();
+      var m = limpio.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+      if (m) {
+        return (m[1].length === 1 ? "0" + m[1] : m[1]) + ":" + m[2];
+      }
+      if (/^\d{1,2}$/.test(limpio)) {
+        var hStr = parseInt(limpio, 10);
+        if (hStr >= 0 && hStr <= 23) {
+          return (hStr < 10 ? "0" : "") + hStr + ":00";
+        }
+      }
+    }
+    if (typeof valor === "number" && isFinite(valor) && valor >= 0 && valor < 24) {
+      var h = Math.floor(valor);
+      var min = Math.round((valor - h) * 60);
+      return (h < 10 ? "0" : "") + h + ":" + (min < 10 ? "0" : "") + min;
+    }
+    return "23:00";
+  }
+
   function renderPanel() {
     if (!catalogo) return;
 
@@ -973,7 +988,7 @@
     var promo = mk.promoDia || (mk.promoDia = {
       activa: false, diasActivos: [4, 5, 6, 0], titulo: "Promo Relámpago",
       detalle: "1/8 Pollo + Vaso de Chicha helada", precio: 12, precioAntes: 14,
-      itemId: "promo-relampago", horaFin: 23
+      itemId: "promo-relampago", horaFin: "23:00"
     });
 
     $("promo-activa").checked = promo.activa !== false;
@@ -1004,8 +1019,15 @@
       diasCont.appendChild(wrap);
     });
 
-    $("promo-hora").value = String(promo.horaFin || 23);
-    $("promo-hora").onchange = function () { promo.horaFin = Number($("promo-hora").value); };
+    var horaInicial = normalizarHoraFin(promo.horaFin);
+    promo.horaFin = horaInicial;
+    $("promo-hora").value = horaInicial;
+    $("promo-hora").onchange = $("promo-hora").oninput = function () {
+      var v = String($("promo-hora").value || "").trim();
+      if (/^([01]\d|2[0-3]):([0-5]\d)$/.test(v)) {
+        promo.horaFin = v;
+      }
+    };
 
     $("promo-precio").value = promo.precio || 12;
     $("promo-precio").oninput = function () {
@@ -1469,6 +1491,17 @@
         return;
       }
       catalogo.whatsappCaja = waLimpio;
+    }
+
+    var horaInput = $("promo-hora");
+    if (horaInput && catalogo.marketing && catalogo.marketing.promoDia) {
+      var horaVal = String(horaInput.value || "").trim();
+      if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(horaVal)) {
+        mostrarToast("Ingresa una hora fin válida en formato HH:MM (00:00 a 23:59).", true);
+        horaInput.focus();
+        return;
+      }
+      catalogo.marketing.promoDia.horaFin = horaVal;
     }
 
     var btn = $("btn-guardar");

@@ -597,10 +597,30 @@
     };
   }
 
+  function horaFinASegundos(horaFin) {
+    if (typeof horaFin === "string") {
+      var limpio = horaFin.trim();
+      var m = limpio.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+      if (m) {
+        return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60;
+      }
+      if (/^\d{1,2}$/.test(limpio)) {
+        var hStr = parseInt(limpio, 10);
+        if (hStr >= 0 && hStr <= 23) {
+          return hStr * 3600;
+        }
+      }
+    }
+    if (typeof horaFin === "number" && isFinite(horaFin) && horaFin >= 0 && horaFin < 24) {
+      return Math.round(horaFin * 3600);
+    }
+    return 22 * 3600;
+  }
+
   function segundosRestantesHasta(horaFin) {
     var t = obtenerPartesTiempoActual();
     var actuales = t.horas * 3600 + t.minutos * 60 + t.segundos;
-    return (horaFin * 3600) - actuales;
+    return horaFinASegundos(horaFin) - actuales;
   }
 
   function esPromoVigente(promo) {
@@ -617,8 +637,7 @@
       return false;
     }
 
-    var horaFin = (typeof promo.horaFin === "number") ? promo.horaFin : 22;
-    if (segundosRestantesHasta(horaFin) <= 0) {
+    if (segundosRestantesHasta(promo.horaFin) <= 0) {
       return false;
     }
 
@@ -1998,7 +2017,7 @@
       countdownTimer = null;
     }
 
-    var horaFin = (promo && typeof promo.horaFin === "number") ? promo.horaFin : 22;
+    var horaFin = promo ? promo.horaFin : undefined;
 
     function expirarPromoUI() {
       if (countdownTimer) {
