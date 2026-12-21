@@ -668,6 +668,7 @@
     var nav = $("nav-categorias");
     var promo = (LOCAL.marketing && LOCAL.marketing.promoDia) || null;
     var promoActiva = esPromoVigente(promo);
+    var bannerPromoActivo = !!(promo && promo.titulo && promoActiva);
 
     cont.innerHTML = "";
     if (nav) {
@@ -679,7 +680,8 @@
     LOCAL.menu.forEach(function (categoria, indiceCat) {
       var itemsVisibles = (categoria.items || []).filter(function (item) {
         if (promo && promo.itemId && item.id === promo.itemId) {
-          return promoActiva;
+          // Evita duplicar la Promo Relámpago en "Listo en minutos" cuando el banner superior está activo.
+          return promoActiva && !bannerPromoActivo;
         }
         return true;
       });
@@ -763,20 +765,10 @@
     }
 
     // Máximo 1 badge destacado por categoría para conservar jerarquía visual.
-    // La tarjeta de Promoción Relámpago siempre conserva su insignia estilo sticker.
-    var textoBadge = item.destacado || "";
-    if (!textoBadge && esItemPromo) {
-      if (precioAntes && precioAntes > item.precio) {
-        var ahorroPromo = precioAntes - item.precio;
-        textoBadge = "AHORRA S/ " + (ahorroPromo % 1 === 0 ? ahorroPromo : ahorroPromo.toFixed(2));
-      } else {
-        textoBadge = "PROMO RELÁMPAGO";
-      }
-    }
-    if (!agotado && textoBadge && (esItemPromo || permitirBadge)) {
+    if (!agotado && permitirBadge && item.destacado) {
       var badge = document.createElement("span");
       badge.className = "badge-destacado";
-      badge.textContent = textoBadge;
+      badge.textContent = item.destacado;
       tarjeta.appendChild(badge);
     }
 
@@ -2095,14 +2087,14 @@
     });
   }
 
-  // ---------- Disparo único Spider-Verse en Promoción Relámpago ----------
+  // ---------- Disparo único Spider-Verse en banner de Promoción Relámpago ----------
 
   var promoSpiderObs = null;
 
   function observarPromoSpider() {
-    var tarjeta = $("tarjeta-promo-dia");
+    var banner = $("promo-dia");
 
-    if (!tarjeta || tarjeta.classList.contains("tarjeta-agotada")) {
+    if (!banner || banner.hidden) {
       return;
     }
 
@@ -2118,8 +2110,12 @@
       return;
     }
 
+    if (banner.classList.contains("promo-spider-burst")) {
+      return;
+    }
+
     if (!("IntersectionObserver" in window)) {
-      tarjeta.classList.add("promo-spider-burst");
+      banner.classList.add("promo-spider-burst");
       return;
     }
 
@@ -2134,7 +2130,7 @@
       });
     }, { threshold: 0.25 });
 
-    promoSpiderObs.observe(tarjeta);
+    promoSpiderObs.observe(banner);
   }
 
   // ---------- Arranque (Orden 3a) ----------

@@ -361,26 +361,23 @@ input:focus {
    ============================================================ */
 #promo-dia {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 18px;
-  margin: 0 0 18px;
+  margin: 6px 5px 22px 3px;
   padding: 16px 18px;
   color: #FFFFFF;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
-  background: linear-gradient(120deg, var(--color-primario) 0%, var(--color-naranja) 100%);
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--color-primario) 38%, transparent);
-}
-
-#promo-dia::before {
-  content: "";
-  position: absolute;
-  top: -46px; right: -46px;
-  width: 160px; height: 160px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  background-color: var(--color-primario);
+  background-image:
+    radial-gradient(circle, rgba(20, 4, 6, 0.12) 1px, transparent 1.3px),
+    linear-gradient(120deg, var(--color-primario) 0%, var(--color-naranja) 100%);
+  background-size: 6px 6px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  border: 2px solid var(--tinta-oscura);
+  box-shadow: none;
 }
 
 #promo-dia .pd-info { flex: 1 1 240px; min-width: 0; position: relative; }
@@ -1758,109 +1755,66 @@ input:focus {
 
 /* ============================================================
    MÓDULO 3 — EFECTO SPIDER-VERSE (OPCIÓN 2 COMPLETA)
-   Exclusivo para la tarjeta de Promoción Relámpago
-   (.tarjeta-producto.tarjeta-promo / #tarjeta-promo-dia).
-   Paleta 100% existente: --color-primario, --color-oscuro,
-   --tinta-oscura, --color-oro y --superficie.
+   Aplicado EXCLUSIVAMENTE al banner superior #promo-dia
+   (Promoción Relámpago con temporizador).
+   Paleta 100% propia del banner: --color-primario, --color-naranja,
+   --tinta-oscura, --color-oro / #FFE18A y blanco puro.
    ============================================================ */
-#lista-menu {
+#pantalla-lista {
   position: relative;
   z-index: 0;
   isolation: isolate;
 }
 
-.tarjeta-producto.tarjeta-promo {
-  position: relative;
+#promo-dia {
   z-index: auto;
-  margin: 16px 4px 20px 2px;
-  border: 2px solid var(--tinta-oscura);
-  /* Fondo blanco limpio para contenido; trama halftone 100% CSS solo en el marco perimetral */
-  background-color: var(--superficie);
-  background-image:
-    linear-gradient(var(--superficie), var(--superficie)),
-    radial-gradient(
-      circle,
-      color-mix(in srgb, var(--color-primario) 18%, transparent) 1px,
-      transparent 1.25px
-    );
-  background-size:
-    calc(100% - 16px) calc(100% - 16px),
-    5px 5px;
-  background-position:
-    center center,
-    0 0;
-  background-repeat:
-    no-repeat,
-    repeat;
-  box-shadow: none;
-  transition: none;
 }
 
-/* Sin transform en el contenedor para no alterar el apilamiento de ::before y ::after */
-.tarjeta-producto.tarjeta-promo:active {
-  transform: none;
-}
-
-@media (hover: hover) {
-  .tarjeta-producto.tarjeta-promo:hover {
-    transform: none;
-    box-shadow: none;
-  }
-  .tarjeta-producto.tarjeta-promo:hover .foto-producto img {
-    transform: none;
+@media (max-width: 768px) {
+  #promo-dia {
+    margin: 6px 5px 20px 3px;
   }
 }
 
-/* Plano superior limpio: foto, textos, precio y botón siempre 100% nítidos y estables */
-.tarjeta-producto.tarjeta-promo > .foto-producto,
-.tarjeta-producto.tarjeta-promo > .info-producto,
-.tarjeta-producto.tarjeta-promo > .boton-mas,
-.tarjeta-producto.tarjeta-promo > .opciones-inline {
+/* Plano superior limpio: textos, precio, dígitos del temporizador y botón 100% nítidos */
+#promo-dia > .pd-info,
+#promo-dia > .pd-count,
+#promo-dia > .boton-promo {
   position: relative;
   z-index: 2;
 }
 
-.tarjeta-producto.tarjeta-promo > .info-producto {
-  flex: 1 1 124px;
-}
-
-/* Capas traseras desplazadas (Tiempo 2 visible desde el primer ms — protección LCP y CLS = 0) */
-.tarjeta-producto.tarjeta-promo::before,
-.tarjeta-producto.tarjeta-promo::after {
+/* Capas traseras desplazadas (Tiempo 2 visible desde el primer ms — LCP seguro, CLS = 0) */
+#promo-dia::before,
+#promo-dia::after {
   content: "";
   position: absolute;
   inset: -2px;
-  border-radius: 16px;
+  border-radius: 18px;
   pointer-events: none;
 }
 
-/* Si la promo está agotada (opacity < 1 crea stacking context), ocultar capas traseras */
-.tarjeta-producto.tarjeta-promo.tarjeta-agotada::before,
-.tarjeta-producto.tarjeta-promo.tarjeta-agotada::after {
-  display: none;
-}
-
-/* Capa 1: marco cromático con --color-primario y halftone sutil (compatible multi-local SaaS) */
-.tarjeta-producto.tarjeta-promo::before {
+/* Capa 1: marco desplazado dorado/naranja brasa con trama halftone 100% CSS */
+#promo-dia::before {
   z-index: -1;
-  background-color: var(--color-primario);
+  background-color: var(--color-oro);
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-oscuro) 38%, transparent) 1px,
-    transparent 1.25px
+    color-mix(in srgb, var(--color-naranja) 52%, transparent) 1.05px,
+    transparent 1.3px
   );
   background-size: 5px 5px;
   border: 1.5px solid var(--tinta-oscura);
   transform: translate(-3px, -3px);
 }
 
-/* Capa 2: placa carbón oscuro con puntos halftone en acento dorado existente */
-.tarjeta-producto.tarjeta-promo::after {
+/* Capa 2: placa carbón oscuro con puntos halftone en dorado cálido del banner */
+#promo-dia::after {
   z-index: -2;
   background-color: var(--tinta-oscura);
   background-image: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-oro) 65%, transparent) 1.05px,
+    rgba(255, 225, 138, 0.55) 1.05px,
     transparent 1.3px
   );
   background-size: 5px 5px;
@@ -1868,150 +1822,145 @@ input:focus {
   transform: translate(6px, 6px);
 }
 
-/* Tiempo 3: remate tipo recorte/sticker en la insignia destacada */
-.tarjeta-producto.tarjeta-promo > .badge-destacado {
-  top: -12px;
-  right: 10px;
-  z-index: 10;
+/* Tiempo 3: pastilla PROMO DEL DÍA estilo sticker rectangular inclinado de alto contraste */
+#promo-dia .pd-kick {
   border-radius: 4px;
   padding: 5px 11px;
   background: var(--tinta-oscura);
-  color: var(--color-oro);
-  border: 2px solid var(--color-primario);
-  box-shadow: 3px 3px 0 var(--color-primario);
-  letter-spacing: 0.9px;
-  text-transform: uppercase;
+  color: #FFE18A;
+  border: 1.5px solid #FFE18A;
+  box-shadow: 3px 3px 0 rgba(20, 4, 6, 0.52);
   transform: rotate(-2deg);
-  transform-origin: center center;
+  transform-origin: left center;
 }
 
 /* Tiempo 1: micro-corte horizontal (0.2s) + estallido en pasos secos (~0.45s), 1 sola vez */
-.tarjeta-producto.tarjeta-promo.promo-spider-burst::before {
+#promo-dia.promo-spider-burst::before {
   animation:
-    spider-plate-before 0.45s steps(3, end) 1 forwards,
-    spider-slice-before 0.2s steps(3, end) 1 forwards;
+    spider-banner-before 0.45s steps(3, end) 1 forwards,
+    spider-banner-slice-before 0.2s steps(3, end) 1 forwards;
 }
 
-.tarjeta-producto.tarjeta-promo.promo-spider-burst::after {
+#promo-dia.promo-spider-burst::after {
   animation:
-    spider-plate-after 0.45s steps(3, end) 1 forwards,
-    spider-slice-after 0.2s steps(3, end) 1 forwards;
+    spider-banner-after 0.45s steps(3, end) 1 forwards,
+    spider-banner-slice-after 0.2s steps(3, end) 1 forwards;
 }
 
-.tarjeta-producto.tarjeta-promo.promo-spider-burst > .badge-destacado {
+#promo-dia.promo-spider-burst .pd-kick {
   animation:
-    spider-badge-pop 0.42s steps(3, end) 1 forwards,
-    spider-badge-slice 0.2s steps(3, end) 1 forwards;
+    spider-kick-pop 0.42s steps(3, end) 1 forwards,
+    spider-kick-slice 0.2s steps(3, end) 1 forwards;
 }
 
-/* Disparo opcional en hover para dispositivos con puntero fino (sin bucle infinito) */
+/* Disparo opcional en hover para escritorio con puntero fino (sin bucle infinito) */
 @media (hover: hover) and (pointer: fine) {
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover::before {
+  #promo-dia:hover::before {
     animation:
-      spider-plate-before-hover 0.42s steps(3, end) 1 forwards,
-      spider-slice-before-hover 0.2s steps(3, end) 1 forwards;
+      spider-banner-before-hover 0.42s steps(3, end) 1 forwards,
+      spider-banner-slice-before-hover 0.2s steps(3, end) 1 forwards;
   }
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover::after {
+  #promo-dia:hover::after {
     animation:
-      spider-plate-after-hover 0.42s steps(3, end) 1 forwards,
-      spider-slice-after-hover 0.2s steps(3, end) 1 forwards;
+      spider-banner-after-hover 0.42s steps(3, end) 1 forwards,
+      spider-banner-slice-after-hover 0.2s steps(3, end) 1 forwards;
   }
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover > .badge-destacado {
+  #promo-dia:hover .pd-kick {
     animation:
-      spider-badge-pop-hover 0.4s steps(3, end) 1 forwards,
-      spider-badge-slice-hover 0.2s steps(3, end) 1 forwards;
+      spider-kick-pop-hover 0.4s steps(3, end) 1 forwards,
+      spider-kick-slice-hover 0.2s steps(3, end) 1 forwards;
   }
 }
 
-@keyframes spider-plate-before {
+@keyframes spider-banner-before {
   0%   { transform: translate(-7px, 2px); }
   50%  { transform: translate(2px, -6px); }
   100% { transform: translate(-3px, -3px); }
 }
 
-@keyframes spider-slice-before {
+@keyframes spider-banner-slice-before {
   0%   { clip-path: inset(0 0 62% 0); }
   50%  { clip-path: inset(28% 0 16% 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
-@keyframes spider-plate-after {
+@keyframes spider-banner-after {
   0%   { transform: translate(10px, 1px); }
   50%  { transform: translate(2px, 10px); }
   100% { transform: translate(6px, 6px); }
 }
 
-@keyframes spider-slice-after {
+@keyframes spider-banner-slice-after {
   0%   { clip-path: inset(58% 0 0 0); }
   50%  { clip-path: inset(16% 0 30% 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
-@keyframes spider-badge-pop {
-  0%   { transform: translate(3px, -2px) rotate(1.5deg); }
-  50%  { transform: translate(-3px, 1px) rotate(-4deg); }
+@keyframes spider-kick-pop {
+  0%   { transform: translate(3px, -2px) rotate(1deg); }
+  50%  { transform: translate(-3px, 1px) rotate(-3.5deg); }
   100% { transform: translate(0, 0) rotate(-2deg); }
 }
 
-@keyframes spider-badge-slice {
+@keyframes spider-kick-slice {
   0%   { clip-path: inset(0 0 46% 0); }
   50%  { clip-path: inset(34% 0 0 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
-@keyframes spider-plate-before-hover {
+@keyframes spider-banner-before-hover {
   0%   { transform: translate(-7px, 2px); }
   50%  { transform: translate(2px, -5px); }
   100% { transform: translate(-3px, -3px); }
 }
 
-@keyframes spider-slice-before-hover {
+@keyframes spider-banner-slice-before-hover {
   0%   { clip-path: inset(0 0 60% 0); }
   50%  { clip-path: inset(26% 0 18% 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
-@keyframes spider-plate-after-hover {
+@keyframes spider-banner-after-hover {
   0%   { transform: translate(10px, 1px); }
   50%  { transform: translate(2px, 9px); }
   100% { transform: translate(6px, 6px); }
 }
 
-@keyframes spider-slice-after-hover {
+@keyframes spider-banner-slice-after-hover {
   0%   { clip-path: inset(56% 0 0 0); }
   50%  { clip-path: inset(16% 0 32% 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
-@keyframes spider-badge-pop-hover {
-  0%   { transform: translate(2px, -2px) rotate(1deg); }
-  50%  { transform: translate(-2px, 1px) rotate(-3.5deg); }
+@keyframes spider-kick-pop-hover {
+  0%   { transform: translate(2px, -2px) rotate(0.5deg); }
+  50%  { transform: translate(-2px, 1px) rotate(-3.2deg); }
   100% { transform: translate(0, 0) rotate(-2deg); }
 }
 
-@keyframes spider-badge-slice-hover {
+@keyframes spider-kick-slice-hover {
   0%   { clip-path: inset(0 0 44% 0); }
   50%  { clip-path: inset(34% 0 0 0); }
   100% { clip-path: inset(0 0 0 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tarjeta-producto.tarjeta-promo.promo-spider-burst::before,
-  .tarjeta-producto.tarjeta-promo.promo-spider-burst::after,
-  .tarjeta-producto.tarjeta-promo.promo-spider-burst > .badge-destacado,
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover::before,
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover::after,
-  .tarjeta-producto.tarjeta-promo:not(.tarjeta-agotada):hover > .badge-destacado {
+  #promo-dia.promo-spider-burst::before,
+  #promo-dia.promo-spider-burst::after,
+  #promo-dia.promo-spider-burst .pd-kick,
+  #promo-dia:hover::before,
+  #promo-dia:hover::after,
+  #promo-dia:hover .pd-kick {
     animation: none !important;
     clip-path: none !important;
   }
-  .tarjeta-producto.tarjeta-promo::before {
+  #promo-dia::before {
     transform: translate(-3px, -3px);
   }
-  .tarjeta-producto.tarjeta-promo::after {
+  #promo-dia::after {
     transform: translate(6px, 6px);
   }
-  .tarjeta-producto.tarjeta-promo > .badge-destacado {
+  #promo-dia .pd-kick {
     transform: rotate(-2deg);
   }
 }
